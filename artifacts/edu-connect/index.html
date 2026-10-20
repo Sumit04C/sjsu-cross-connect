@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edu Connect</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="Find your people across disciplines. Edu Connect brings students and instructors together around shared research and career interests." />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:title" content="Edu Connect" />
+    <meta property="og:description" content="Find your people across disciplines." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Edu Connect" />
+    <meta name="twitter:description" content="Find your people across disciplines." />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="shell masthead">
+      <a class="brand" href="#top" aria-label="Edu Connect home">
+        <span class="brand-mark" aria-hidden="true">e</span>
+        <span class="brand-name">edu connect<span class="brand-sub">A meeting of minds</span></span>
+      </a>
+      <span class="top-note">A campus without borders · Est. for curiosity</span>
+    </header>
+    <main id="main" class="shell">
+      <section class="hero" id="top" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Find your people, follow a question</p>
+          <h1 id="page-title">Good ideas<br>find <em>company.</em></h1>
+          <p class="hero-copy">A small bridge between big questions. Meet students and instructors exploring the things you care about—from fieldwork and policy to the unexpected connections in between.</p>
+        </div>
+        <div class="hero-stamp" aria-label="One curious community">
+          <strong>01</strong><span>shared curiosity<br>many directions</span>
+        </div>
+      </section>
+      <section class="directory" aria-labelledby="directory-title">
+        <div class="section-rule"><span class="section-label">01 / The directory</span><span class="section-label">People, not profiles</span></div>
+        <div class="directory-head">
+          <div><h2 id="directory-title">Curiosity, in company.</h2><p class="subheading">Start with a question. See who’s asking it too.</p></div>
+          <span id="result-count" class="count" aria-live="polite"></span>
+        </div>
+        <div class="filters" role="search" aria-label="Filter directory">
+          <div class="field-control"><label for="search">Search the circle</label><input class="control" id="search" type="search" placeholder="Name, school, subject, or interest" autocomplete="off"></div>
+          <div class="field-control"><label for="role-filter">Looking for</label><select class="control" id="role-filter"><option value="">Everyone</option><option value="Student">Students</option><option value="Instructor">Instructors</option></select></div>
+          <div class="field-control"><label for="interest-filter">Shared interest</label><select class="control" id="interest-filter"><option value="">Any interest</option></select></div>
+          <button type="button" class="clear-button" id="clear-filters">Clear filters</button>
+        </div>
+        <div class="table-frame">
+          <div class="table-scroll">
+            <table>
+              <caption class="sr-only">Edu Connect student and instructor directory</caption>
+              <thead><tr><th scope="col">Name / campus</th><th scope="col">Role</th><th scope="col">Field of study</th><th scope="col">Interests to explore</th></tr></thead>
+              <tbody id="profiles"></tbody>
+            </table>
+          </div>
+          <div id="empty-state" class="empty-state" role="status"><strong>No matches just yet.</strong>Try a broader search or clear a filter to keep exploring.</div>
+        </div>
+      </section>
+    </main>
+    <section class="join-section" aria-labelledby="join-title">
+      <div class="shell join-inner">
+        <div class="join-intro">
+          <p class="eyebrow">02 / Add your perspective</p>
+          <h2 id="join-title">Make room for one more question.</h2>
+          <p>Bring the interests you’re following now. The best connections often start before you have the whole answer.</p>
+          <div class="privacy"><strong>Your details stay here.</strong> This demo keeps your profile in browser memory for this session only. Nothing is sent or saved when you leave.</div>
+        </div>
+        <form id="join-form" novalidate>
+          <div class="form-grid">
+            <div class="field"><label for="name">Your name</label><input class="control" id="name" name="name" required maxlength="70" autocomplete="name" placeholder="e.g. Sam Rivera"></div>
+            <div class="field"><label for="email">University email</label><input class="control" id="email" name="email" type="email" required autocomplete="email" placeholder="you@university.edu"></div>
+            <div class="field"><label for="major">Major / field</label><input class="control" id="major" name="major" required maxlength="80" placeholder="What are you studying?"></div>
+            <div class="field"><label for="minors">Minors <span aria-hidden="true">(optional)</span></label><input class="control" id="minors" name="minors" maxlength="80" placeholder="Anything alongside it?"></div>
+            <div class="field full"><label for="interests">Career or research interests</label><textarea class="control" id="interests" name="interests" required placeholder="e.g. public health, accessible design, community-led research"></textarea><span class="hint">List 3–5, separated by commas.</span></div>
+          </div>
+          <div class="form-bottom"><button class="submit-button" type="submit">Join the directory <span aria-hidden="true">→</span></button><p class="form-status" id="form-status" role="status" aria-live="polite"></p></div>
+        </form>
+      </div>
+    </section>
+    <footer class="shell footer"><span class="footer-mark">edu connect · A meeting of minds</span><span>Good questions travel.</span></footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
