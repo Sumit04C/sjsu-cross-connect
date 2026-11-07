@@ -70,7 +70,7 @@ h1 em { color: var(--forest); font-weight: 400; }
 h2 { font: 500 clamp(32px, 4vw, 48px)/1 var(--serif); letter-spacing: -.045em; margin: 0; }
 .subheading { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
 .count { font: 10px var(--mono); text-transform: uppercase; color: var(--forest); letter-spacing: .08em; white-space: nowrap; }
-.filters { display: grid; grid-template-columns: minmax(230px, 1.6fr) minmax(150px, .8fr) minmax(190px, 1fr) auto; gap: 11px; margin-bottom: 16px; }
+.filters { display: grid; grid-template-columns: minmax(250px, 1.6fr) minmax(190px, 1fr) auto; gap: 11px; margin-bottom: 16px; }
 .field-control { min-width: 0; position: relative; }
 .field-control label, .field label { display: block; color: var(--muted); font: 9px var(--mono); letter-spacing: .09em; text-transform: uppercase; margin: 0 0 7px; }
 .control {
@@ -95,6 +95,10 @@ tr:nth-child(3n + 2) .initials { background: #f4e6dc; color: #9c523e; }
 tr:nth-child(3n) .initials { background: #e8e5d4; color: #75643a; }
 .person-name { font-weight: 600; color: var(--ink); font-size: 12px; }
 .institution { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+.profile-links { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.profile-links a { color: var(--forest); font-size: 11px; text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.profile-links a:hover { color: var(--forest-dark); }
+.muted-value { color: var(--muted); }
 .role-pill { display: inline-block; background: var(--paper-deep); border-radius: 20px; padding: 5px 9px; color: #4c5d54; font: 9px var(--mono); white-space: nowrap; }
 .study { max-width: 175px; line-height: 1.5; }
 .study small { display: block; margin-top: 4px; color: var(--muted); }
@@ -116,6 +120,8 @@ tr:nth-child(3n) .initials { background: #e8e5d4; color: #75643a; }
 .join-section .control { background: #244c41; border-color: #42675c; color: #f5f3ed; height: 43px; }
 .join-section .control::placeholder { color: #9eb2a6; }
 .join-section select.control { color: #f5f3ed; }
+.join-section input[type="file"].control { height: auto; min-height: 43px; padding: 9px 12px; }
+.join-section input[type="file"]::file-selector-button { margin-right: 10px; border: 0; border-radius: 2px; padding: 6px 10px; background: var(--lime); color: var(--forest-dark); cursor: pointer; }
 textarea.control { height: 72px; resize: vertical; padding: 10px 13px; }
 .hint { display: block; margin-top: 5px; color: #a9bcb1; font-size: 10px; }
 .form-bottom { display: flex; align-items: center; gap: 16px; margin-top: 20px; }

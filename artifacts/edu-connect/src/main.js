@@ -1,20 +1,13 @@
 import './style.css';
 
-const profiles = [
-  { name: 'Maya Chen', school: 'Northwestern University', role: 'Student · Senior', major: 'Environmental Science', minors: 'Data Science', interests: ['Climate modeling', 'Urban ecology', 'GIS'] },
-  { name: 'Elliot Brooks', school: 'University of Michigan', role: 'Instructor', major: 'Public Policy', minors: '—', interests: ['Civic technology', 'Education access', 'Policy design'] },
-  { name: 'Amina Okafor', school: 'Howard University', role: 'Student · Junior', major: 'Biomedical Engineering', minors: 'Global Health', interests: ['Medical devices', 'Health equity', 'Biomaterials'] },
-  { name: 'Leo Martinez', school: 'University of Texas at Austin', role: 'Student · Graduate', major: 'Linguistics', minors: 'Computer Science', interests: ['Natural language', 'Language preservation', 'Machine learning'] },
-  { name: 'Priya Nair', school: 'University of Washington', role: 'Instructor', major: 'Marine Biology', minors: '—', interests: ['Ocean plastics', 'Coastal ecosystems', 'Science communication'] },
-  { name: 'Jordan Ellis', school: 'Spelman College', role: 'Student · Sophomore', major: 'Economics', minors: 'Studio Art', interests: ['Behavioral economics', 'Creative placemaking', 'Community finance'] },
-  { name: 'Sofia Andersson', school: 'University of Vermont', role: 'Student · Senior', major: 'Psychology', minors: 'Statistics', interests: ['Sleep research', 'Adolescent wellbeing', 'Research methods'] },
-  { name: 'Theo Williams', school: 'Oregon State University', role: 'Instructor', major: 'Forestry', minors: '—', interests: ['Forest restoration', 'Wildfire resilience', 'Indigenous stewardship'] }
-];
+let profiles = [];
+let profilesLoadFailed = false;
+const apiBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`;
+const maxResumeBytes = 10 * 1024 * 1024;
 
 const tableBody = document.querySelector('#profiles');
 const search = document.querySelector('#search');
-const roleFilter = document.querySelector('#role-filter');
-const interestFilter = document.querySelector('#interest-filter');
+const collegeFilter = document.querySelector('#college-filter');
 const count = document.querySelector('#result-count');
 const empty = document.querySelector('#empty-state');
 const form = document.querySelector('#join-form');
@@ -26,41 +19,57 @@ const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 
 function render() {
   const query = search.value.trim().toLowerCase();
-  const role = roleFilter.value;
-  const selectedInterest = interestFilter.value;
-  const availableInterests = [...new Set(profiles.flatMap((person) => person.interests))].sort((a, b) => a.localeCompare(b));
-  const currentOptions = new Set([...interestFilter.options].map((option) => option.value));
-  availableInterests.forEach((item) => {
-    if (!currentOptions.has(item)) interestFilter.add(new Option(item, item));
+  const selectedCollege = collegeFilter.value;
+  const availableColleges = [...new Set(profiles.map((profile) => profile.college))].sort((a, b) => a.localeCompare(b));
+  const currentOptions = new Set([...collegeFilter.options].map((option) => option.value));
+  availableColleges.forEach((college) => {
+    if (!currentOptions.has(college)) collegeFilter.add(new Option(college, college));
   });
-  const interest = selectedInterest;
   const visible = profiles.filter((person) => {
-    const searchable = [person.name, person.school, person.major, person.minors, person.role, ...person.interests].join(' ').toLowerCase();
+    const name = [person.firstName, person.middleName, person.lastName].filter(Boolean).join(' ');
+    const searchable = [name, person.college, person.major].join(' ').toLowerCase();
     return (!query || searchable.includes(query)) &&
-      (!role || person.role.startsWith(role)) &&
-      (!interest || person.interests.some((item) => item.toLowerCase() === interest.toLowerCase()));
+      (!selectedCollege || person.college === selectedCollege);
   });
 
   tableBody.innerHTML = visible.map((person) => {
-    const initials = person.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+    const name = [person.firstName, person.middleName, person.lastName].filter(Boolean).join(' ');
+    const initials = [person.firstName, person.lastName].map((part) => part[0]).join('').toUpperCase();
+    const links = (Array.isArray(person.externalLinks) ? person.externalLinks : [])
+      .map((link) => {
+        try {
+          const url = new URL(link);
+          if (!['http:', 'https:'].includes(url.protocol)) return '';
+          const label = url.hostname.replace(/^www\./, '');
+          return `<a href="${escapeHTML(url.href)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)}</a>`;
+        } catch {
+          return '';
+        }
+      })
+      .filter(Boolean);
     return `<tr>
-      <td><div class="person"><span class="initials" aria-hidden="true">${escapeHTML(initials)}</span><span><span class="person-name">${escapeHTML(person.name)}</span><span class="institution">${escapeHTML(person.school)}</span></span></div></td>
-      <td><span class="role-pill">${escapeHTML(person.role)}</span></td>
-      <td class="study">${escapeHTML(person.major)}<small>Minor: ${escapeHTML(person.minors || '—')}</small></td>
-      <td><div class="tags">${person.interests.map((item) => `<span class="tag">${escapeHTML(item)}</span>`).join('')}</div></td>
+      <td><div class="person"><span class="initials" aria-hidden="true">${escapeHTML(initials)}</span><span class="person-name">${escapeHTML(name)}</span></div></td>
+      <td>${escapeHTML(person.college)}</td>
+      <td class="study">${escapeHTML(person.major)}</td>
+      <td><div class="profile-links">${links.length ? links.join('') : '<span class="muted-value">—</span>'}</div></td>
     </tr>`;
   }).join('');
   count.textContent = `${visible.length} ${visible.length === 1 ? 'profile' : 'profiles'} · ${profiles.length} in the circle`;
+  if (profilesLoadFailed) {
+    empty.innerHTML = '<strong>Directory unavailable.</strong>Please refresh to try again.';
+  } else if (profiles.length === 0) {
+    empty.innerHTML = '<strong>No profiles yet.</strong>Be the first to join the circle.';
+  } else {
+    empty.innerHTML = '<strong>No matches just yet.</strong>Try a broader search or clear a filter to keep exploring.';
+  }
   empty.style.display = visible.length ? 'none' : 'block';
 }
 
 search.addEventListener('input', render);
-roleFilter.addEventListener('change', render);
-interestFilter.addEventListener('change', render);
+collegeFilter.addEventListener('change', render);
 document.querySelector('#clear-filters').addEventListener('click', () => {
   search.value = '';
-  roleFilter.value = '';
-  interestFilter.value = '';
+  collegeFilter.value = '';
   render();
   search.focus();
 });
@@ -70,42 +79,146 @@ form.addEventListener('submit', (event) => {
   status.textContent = '';
   if (!form.reportValidity()) return;
   const data = new FormData(form);
-  const interests = String(data.get('interests') || '').split(',').map((item) => item.trim()).filter(Boolean);
-  if (interests.length < 3 || interests.length > 5) {
-    status.textContent = 'Add between 3 and 5 interests, separated by commas.';
-    form.elements.interests.focus();
+  const email = String(data.get('email') || '').trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@sjsu\.edu$/i.test(email)) {
+    status.textContent = 'Use your verified SJSU email address.';
+    form.elements.email.focus();
     return;
   }
-  const email = String(data.get('email')).trim();
-  const domain = email.split('@')[1] || '';
-  const university = domain.split('.')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const resumeFile = data.get('resume');
+  const resume = resumeFile instanceof File && resumeFile.size > 0 ? resumeFile : null;
+  if (resume) {
+    const extension = resume.name.slice(resume.name.lastIndexOf('.')).toLowerCase();
+    if (!['.pdf', '.docx'].includes(extension)) {
+      status.textContent = 'Choose a PDF or DOCX resume.';
+      form.elements.resume.focus();
+      return;
+    }
+    if (resume.size > maxResumeBytes) {
+      status.textContent = 'Your resume must be 10 MB or smaller.';
+      form.elements.resume.focus();
+      return;
+    }
+  }
+  const externalLinks = ['externalLink1', 'externalLink2', 'externalLink3']
+    .map((name) => String(data.get(name) || '').trim())
+    .filter(Boolean);
   const profile = {
-    name: String(data.get('name')).trim(),
-    school: university ? `${university} University` : 'University community',
-    role: 'Student · New member',
-    major: String(data.get('major')).trim(),
-    minors: String(data.get('minors')).trim() || '—',
-    interests
+    firstName: String(data.get('firstName') || '').trim(),
+    middleName: String(data.get('middleName') || '').trim(),
+    lastName: String(data.get('lastName') || '').trim(),
+    email,
+    college: String(data.get('college') || '').trim(),
+    major: String(data.get('major') || '').trim(),
+    externalLinks,
+    resumeFile: resume
   };
   window.dispatchEvent(new CustomEvent('edu-connect:begin-signup', {
-    detail: { ...profile, email }
+    detail: profile
   }));
-  status.textContent = 'Check your email for a code to verify your account and join the directory.';
+  status.textContent = 'Continue in the account setup window to verify your email.';
 });
 
-window.addEventListener('edu-connect:profile-created', (event) => {
+async function responseError(response, fallback) {
+  try {
+    const body = await response.json();
+    if (typeof body.error === 'string') return body.error;
+  } catch {
+    // Use the fallback when the server response is not JSON.
+  }
+  return fallback;
+}
+
+async function saveProfile(profile) {
+  status.textContent = 'Saving your profile…';
+  let resumeObjectPath;
+  let resumeFileName;
+  if (profile.resumeFile instanceof File) {
+    const extension = profile.resumeFile.name.slice(profile.resumeFile.name.lastIndexOf('.')).toLowerCase();
+    const contentType = extension === '.pdf'
+      ? 'application/pdf'
+      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const requestUpload = await fetch(`${apiBase}/storage/uploads/request-url`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: profile.resumeFile.name,
+        size: profile.resumeFile.size,
+        contentType
+      })
+    });
+    if (!requestUpload.ok) {
+      throw new Error(await responseError(requestUpload, 'Could not prepare the resume upload.'));
+    }
+    const upload = await requestUpload.json();
+    const uploaded = await fetch(upload.uploadURL, {
+      method: 'PUT',
+      headers: { 'Content-Type': upload.contentType },
+      body: profile.resumeFile
+    });
+    if (!uploaded.ok) throw new Error('The resume could not be uploaded. Please try again.');
+    resumeObjectPath = upload.objectPath;
+    resumeFileName = profile.resumeFile.name;
+  }
+
+  const body = {
+    firstName: profile.firstName,
+    middleName: profile.middleName || null,
+    lastName: profile.lastName,
+    college: profile.college,
+    major: profile.major,
+    externalLinks: profile.externalLinks,
+    ...(resumeObjectPath ? { resumeObjectPath, resumeFileName } : {})
+  };
+  const response = await fetch(`${apiBase}/profiles/me`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) {
+    throw new Error(await responseError(response, 'Could not save your profile.'));
+  }
+  return response.json();
+}
+
+window.addEventListener('edu-connect:profile-created', async (event) => {
   const profile = event.detail;
-  if (!profile || typeof profile.name !== 'string') return;
-  profiles.unshift(profile);
-  form.reset();
-  roleFilter.value = '';
-  interestFilter.value = '';
-  search.value = '';
-  render();
-  status.textContent = 'You’re in the circle. Your profile is now visible above for this session.';
-  document.querySelector('#directory-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  status.setAttribute('tabindex', '-1');
-  status.focus({ preventScroll: true });
+  if (!profile || typeof profile.firstName !== 'string') return;
+  try {
+    const savedProfile = await saveProfile(profile);
+    const existingIndex = profiles.findIndex((item) => item.id === savedProfile.id);
+    if (existingIndex >= 0) profiles[existingIndex] = savedProfile;
+    else profiles.unshift(savedProfile);
+    form.reset();
+    search.value = '';
+    collegeFilter.value = '';
+    profilesLoadFailed = false;
+    render();
+    status.textContent = profile.resumeFile
+      ? 'Your profile is saved. Your resume is stored privately.'
+      : 'Your profile is saved and now appears in the directory.';
+    document.querySelector('#directory-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    status.setAttribute('tabindex', '-1');
+    status.focus({ preventScroll: true });
+  } catch (error) {
+    status.textContent = error instanceof Error
+      ? error.message
+      : 'Your profile could not be saved. Please submit it again.';
+  }
 });
 
 render();
+fetch(`${apiBase}/profiles`)
+  .then(async (response) => {
+    if (!response.ok) throw new Error('Could not load profiles.');
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error('Unexpected directory response.');
+    profiles = data;
+    profilesLoadFailed = false;
+  })
+  .catch(() => {
+    profilesLoadFailed = true;
+  })
+  .finally(render);

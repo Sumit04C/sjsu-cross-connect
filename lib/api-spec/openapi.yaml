@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: profiles
+    description: Student directory profiles
+  - name: storage
+    description: Private resume uploads
 paths:
   /healthz:
     get:
@@ -24,6 +28,123 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /profiles:
+    get:
+      operationId: listDirectoryProfiles
+      tags: [profiles]
+      summary: List public directory profiles
+      description: Returns names, college, major, and external links. Email and resume details are private.
+      responses:
+        "200":
+          description: Directory profiles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectoryProfileList"
+  /profiles/me:
+    post:
+      operationId: saveMyDirectoryProfile
+      tags: [profiles]
+      summary: Save the signed-in user's profile
+      description: Requires a signed-in Clerk user with a verified SJSU email address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectoryProfileInput"
+      responses:
+        "200":
+          description: Profile saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectoryProfile"
+        "400":
+          description: Invalid profile data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: A verified SJSU email is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: This email is already linked to another account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /profiles/me/resume-url:
+    get:
+      operationId: getMyResumeUrl
+      tags: [profiles]
+      summary: Get a temporary link to the signed-in user's resume
+      responses:
+        "200":
+          description: Temporary private download URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeDownloadUrl"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: No resume is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /storage/uploads/request-url:
+    post:
+      operationId: requestResumeUploadUrl
+      tags: [storage]
+      summary: Request a private resume upload URL
+      description: Requires authentication. Only PDF and DOCX files up to 10 MB are accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumeUploadRequest"
+      responses:
+        "200":
+          description: Presigned URL generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumeUploadResponse"
+        "400":
+          description: Invalid file metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to create upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +154,104 @@ components:
           type: string
       required:
         - status
+    DirectoryProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        middleName:
+          type: ["string", "null"]
+        lastName:
+          type: string
+        college:
+          type: string
+        major:
+          type: string
+        externalLinks:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            format: uri
+      required: [id, firstName, middleName, lastName, college, major, externalLinks]
+    DirectoryProfileList:
+      type: array
+      items:
+        $ref: "#/components/schemas/DirectoryProfile"
+    DirectoryProfileInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        middleName:
+          type: ["string", "null"]
+          maxLength: 100
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        college:
+          type: string
+          minLength: 1
+          maxLength: 255
+        major:
+          type: string
+          minLength: 1
+          maxLength: 255
+        externalLinks:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            format: uri
+        resumeObjectPath:
+          type: string
+          maxLength: 1024
+        resumeFileName:
+          type: string
+          maxLength: 255
+      required: [firstName, lastName, college, major]
+    ResumeUploadRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        size:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+        contentType:
+          type: string
+          minLength: 1
+      required: [name, size, contentType]
+    ResumeUploadResponse:
+      type: object
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+        contentType:
+          type: string
+      required: [uploadURL, objectPath, contentType]
+    ResumeDownloadUrl:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+      required: [url]
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
 

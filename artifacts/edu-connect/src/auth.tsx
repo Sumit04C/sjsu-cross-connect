@@ -17,12 +17,14 @@ const clerkPublishableKey = publishableKeyFromHost(
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
 type DirectoryProfile = {
-  name: string;
-  school: string;
-  role: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  email: string;
+  college: string;
   major: string;
-  minors: string;
-  interests: string[];
+  externalLinks: string[];
+  resumeFile: File | null;
 };
 
 function LoginControl() {
@@ -32,7 +34,6 @@ function LoginControl() {
   const { signUp } = useSignUp();
   const [isOpen, setIsOpen] = useState(false);
   const [email, setEmail] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"credentials" | "code">("credentials");
@@ -47,7 +48,6 @@ function LoginControl() {
   const close = () => {
     setIsOpen(false);
     setEmail("");
-    setDisplayName("");
     setPassword("");
     setCode("");
     setStep("credentials");
@@ -61,11 +61,9 @@ function LoginControl() {
     (
       emailAddress: string,
       profile: DirectoryProfile | null = null,
-      fullName = "",
     ) => {
       const normalizedEmail = emailAddress.trim();
       setEmail(normalizedEmail);
-      setDisplayName(fullName);
       setPassword("");
       setStep("credentials");
       setMode("signup");
@@ -79,17 +77,22 @@ function LoginControl() {
 
   useEffect(() => {
     const handleDirectorySignup = (event: Event) => {
-      const detail = (event as CustomEvent<DirectoryProfile & { email: string }>)
-        .detail;
+      const detail = (event as CustomEvent<DirectoryProfile>).detail;
       if (detail?.email) {
-        void beginSignUp(detail.email, detail, detail.name);
+        if (isSignedIn) {
+          window.dispatchEvent(
+            new CustomEvent("edu-connect:profile-created", { detail }),
+          );
+          return;
+        }
+        void beginSignUp(detail.email, detail);
       }
     };
 
     window.addEventListener("edu-connect:begin-signup", handleDirectorySignup);
     return () =>
       window.removeEventListener("edu-connect:begin-signup", handleDirectorySignup);
-  }, [beginSignUp]);
+  }, [beginSignUp, isSignedIn]);
 
   const sendCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -164,22 +167,6 @@ function LoginControl() {
       if (mode === "signup") {
         const result = await signUp.verifications.verifyEmailCode({ code });
         if (result.error) throw result.error;
-        if (signUp.status !== "complete") {
-          const missingFields = signUp.missingFields;
-          const [firstName = ""] = displayName
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean);
-          const nameUpdates = {
-            ...(missingFields.includes("first_name") && firstName
-              ? { firstName }
-              : {}),
-          };
-          if (Object.keys(nameUpdates).length > 0) {
-            const updated = await signUp.update(nameUpdates);
-            if (updated.error) throw updated.error;
-          }
-        }
         if (signUp.status !== "complete") {
           const missing = signUp.missingFields.map((field) =>
             field.replaceAll("_", " "),
@@ -323,23 +310,6 @@ function LoginControl() {
             </p>
             {step === "credentials" ? (
               <form onSubmit={sendCode}>
-                {mode === "signup" && (
-                  <>
-                    <label className="login-label" htmlFor="signup-name">
-                      Your name
-                    </label>
-                    <input
-                      id="signup-name"
-                      className="login-input"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      value={displayName}
-                      onChange={(event) => setDisplayName(event.target.value)}
-                      placeholder="e.g. Sam Rivera"
-                    />
-                  </>
-                )}
                 <label className="login-label" htmlFor="login-email">
                   Email address
                 </label>
@@ -382,9 +352,15 @@ function LoginControl() {
                   className="login-back"
                   type="button"
                   onClick={() => {
-                    if (mode === "signup") void signUp.reset();
-                    else void signIn.reset();
-                    setMode(mode === "signup" ? "signin" : "signup");
+                    if (mode === "signin") {
+                      close();
+                      document
+                        .querySelector("#join-title")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      return;
+                    }
+                    void signUp.reset();
+                    setMode("signin");
                     setStep("credentials");
                     setPassword("");
                     setCode("");
@@ -394,7 +370,7 @@ function LoginControl() {
                 >
                   {mode === "signup"
                     ? "Already have an account? Log in"
-                    : "New here? Create an account"}
+                    : "New here? Join the directory"}
                 </button>
               </form>
             ) : (
