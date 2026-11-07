@@ -62,10 +62,6 @@ function LoginControl() {
       fullName = "",
     ) => {
       const normalizedEmail = emailAddress.trim();
-      const [firstName = ""] = fullName
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
       setEmail(normalizedEmail);
       setDisplayName(fullName);
       setMode("signup");
@@ -75,10 +71,7 @@ function LoginControl() {
       setMessage("");
       setBusy(true);
       try {
-        const created = await signUp.create({
-          emailAddress: normalizedEmail,
-          ...(firstName ? { firstName } : {}),
-        });
+        const created = await signUp.create({ emailAddress: normalizedEmail });
         if (created.error) {
           if (signUp.isTransferable) {
             throw new Error(

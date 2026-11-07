@@ -1,0 +1,1 @@
+- [Edu Connect Clerk signup](edu-connect-clerk-signup.md) — the managed tenant rejects name attributes on email-code signup creation; send email only and inspect required fields after verification.
