@@ -1,6 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { ClerkProvider, useClerk, useSignIn, useUser } from "@clerk/react";
+import {
+  ClerkProvider,
+  useClerk,
+  useSignIn,
+  useSignUp,
+  useUser,
+} from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import "./auth.css";
 
@@ -10,14 +16,28 @@ const clerkPublishableKey = publishableKeyFromHost(
 );
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
+type DirectoryProfile = {
+  name: string;
+  school: string;
+  role: string;
+  major: string;
+  minors: string;
+  interests: string[];
+};
+
 function LoginControl() {
   const { isLoaded, isSignedIn, user } = useUser();
   const clerk = useClerk();
   const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
   const [isOpen, setIsOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [pendingProfile, setPendingProfile] = useState<DirectoryProfile | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -27,12 +47,70 @@ function LoginControl() {
     setEmail("");
     setCode("");
     setStep("email");
+    setMode("signin");
+    setPendingProfile(null);
     setMessage("");
     setError("");
   };
 
+  const beginSignUp = useCallback(
+    async (emailAddress: string, profile: DirectoryProfile | null = null) => {
+      const normalizedEmail = emailAddress.trim();
+      setEmail(normalizedEmail);
+      setMode("signup");
+      setPendingProfile(profile);
+      setIsOpen(true);
+      setError("");
+      setMessage("");
+      setBusy(true);
+      try {
+        const created = await signUp.create({ emailAddress: normalizedEmail });
+        if (created.error) {
+          if (signUp.isTransferable) {
+            throw new Error(
+              "An account already exists with this email. Choose Log in below.",
+            );
+          }
+          throw created.error;
+        }
+
+        setStep("code");
+        const sent = await signUp.verifications.sendEmailCode();
+        if (sent.error) throw sent.error;
+        setMessage(`Enter the 6-digit code sent to ${normalizedEmail}.`);
+      } catch (cause) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "We couldn't create the account. Check the email and try again.",
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [signUp],
+  );
+
+  useEffect(() => {
+    const handleDirectorySignup = (event: Event) => {
+      const detail = (event as CustomEvent<DirectoryProfile & { email: string }>)
+        .detail;
+      if (detail?.email) {
+        void beginSignUp(detail.email, detail);
+      }
+    };
+
+    window.addEventListener("edu-connect:begin-signup", handleDirectorySignup);
+    return () =>
+      window.removeEventListener("edu-connect:begin-signup", handleDirectorySignup);
+  }, [beginSignUp]);
+
   const sendCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (mode === "signup") {
+      await beginSignUp(email);
+      return;
+    }
     setError("");
     setMessage("");
     setBusy(true);
@@ -59,13 +137,39 @@ function LoginControl() {
     setError("");
     setBusy(true);
     try {
-      const result = await signIn.emailCode.verifyCode({ code });
-      if (result.error) throw result.error;
-      if (signIn.status !== "complete") {
-        throw new Error("This account needs another verification step.");
+      if (mode === "signup") {
+        const result = await signUp.verifications.verifyEmailCode({ code });
+        if (result.error) throw result.error;
+        if (signUp.status !== "complete") {
+          throw new Error(
+            "This account needs more information before it can be created.",
+          );
+        }
+        const finalized = await signUp.finalize();
+        if (finalized.error) throw finalized.error;
+        if (pendingProfile) {
+          window.dispatchEvent(
+            new CustomEvent("edu-connect:profile-created", {
+              detail: pendingProfile,
+            }),
+          );
+        }
+      } else {
+        const result = await signIn.emailCode.verifyCode({ code });
+        if (result.error) throw result.error;
+        if (signIn.status !== "complete") {
+          throw new Error("This account needs another verification step.");
+        }
+        const finalized = await signIn.finalize();
+        if (finalized.error) throw finalized.error;
+        if (pendingProfile) {
+          window.dispatchEvent(
+            new CustomEvent("edu-connect:profile-created", {
+              detail: pendingProfile,
+            }),
+          );
+        }
       }
-      const finalized = await signIn.finalize();
-      if (finalized.error) throw finalized.error;
       close();
     } catch (cause) {
       setError(
@@ -76,6 +180,36 @@ function LoginControl() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const resendCode = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      const result =
+        mode === "signup"
+          ? await signUp.verifications.sendEmailCode()
+          : await signIn.emailCode.sendCode({ emailAddress: email.trim() });
+      if (result.error) throw result.error;
+      setMessage(`A new 6-digit code was sent to ${email.trim()}.`);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "We couldn't send another code. Please try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const changeEmail = () => {
+    if (mode === "signup") void signUp.reset();
+    else void signIn.reset();
+    setStep("email");
+    setCode("");
+    setMessage("");
+    setError("");
   };
 
   if (!isLoaded) return null;
@@ -126,12 +260,20 @@ function LoginControl() {
             </button>
             <span className="login-eyebrow">EDU CONNECT</span>
             <h2 id="login-title">
-              {step === "email" ? "Welcome back." : "Check your inbox."}
+              {step === "email"
+                ? mode === "signup"
+                  ? "Join the circle."
+                  : "Welcome back."
+                : "Check your inbox."}
             </h2>
             <p className="login-description">
               {step === "email"
-                ? "Enter your email and we'll send you a one-time login code."
-                : `We sent a 6-digit code to ${email.trim()}.`}
+                ? mode === "signup"
+                  ? "Create an account with your email. We'll send a code to verify it."
+                  : "Enter your email and we'll send you a one-time login code."
+                : mode === "signup"
+                  ? `Enter the 6-digit code to verify ${email.trim()} and create your account.`
+                  : `We sent a 6-digit code to ${email.trim()}.`}
             </p>
             {step === "email" ? (
               <form onSubmit={sendCode}>
@@ -151,7 +293,26 @@ function LoginControl() {
                 />
                 {error && <p className="login-error" role="alert">{error}</p>}
                 <button className="login-submit" disabled={busy} type="submit">
-                  {busy ? "Sending…" : "Send 6-digit code"}
+                  {busy
+                    ? mode === "signup"
+                      ? "Creating account…"
+                      : "Sending…"
+                    : mode === "signup"
+                      ? "Create account"
+                      : "Send 6-digit code"}
+                </button>
+                <button
+                  className="login-back"
+                  type="button"
+                  onClick={() => {
+                    setMode(mode === "signup" ? "signin" : "signup");
+                    setError("");
+                    setMessage("");
+                  }}
+                >
+                  {mode === "signup"
+                    ? "Already have an account? Log in"
+                    : "New here? Create an account"}
                 </button>
               </form>
             ) : (
@@ -178,18 +339,30 @@ function LoginControl() {
                 />
                 {message && <p className="login-message" role="status">{message}</p>}
                 {error && <p className="login-error" role="alert">{error}</p>}
-                <button className="login-submit" disabled={busy || code.length !== 6} type="submit">
-                  {busy ? "Checking…" : "Log in"}
+                <button
+                  className="login-submit"
+                  disabled={busy || code.length !== 6}
+                  type="submit"
+                >
+                  {busy
+                    ? "Checking…"
+                    : mode === "signup"
+                      ? "Verify and create account"
+                      : "Log in"}
                 </button>
                 <button
                   className="login-back"
                   type="button"
-                  onClick={() => {
-                    setStep("email");
-                    setCode("");
-                    setMessage("");
-                    setError("");
-                  }}
+                  disabled={busy}
+                  onClick={resendCode}
+                >
+                  Resend code
+                </button>
+                <button
+                  className="login-back"
+                  type="button"
+                  disabled={busy}
+                  onClick={changeEmail}
                 >
                   Use a different email
                 </button>

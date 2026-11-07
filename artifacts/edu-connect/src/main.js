@@ -79,14 +79,24 @@ form.addEventListener('submit', (event) => {
   const email = String(data.get('email')).trim();
   const domain = email.split('@')[1] || '';
   const university = domain.split('.')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-  profiles.unshift({
+  const profile = {
     name: String(data.get('name')).trim(),
     school: university ? `${university} University` : 'University community',
     role: 'Student · New member',
     major: String(data.get('major')).trim(),
     minors: String(data.get('minors')).trim() || '—',
     interests
-  });
+  };
+  window.dispatchEvent(new CustomEvent('edu-connect:begin-signup', {
+    detail: { ...profile, email }
+  }));
+  status.textContent = 'Check your email for a code to verify your account and join the directory.';
+});
+
+window.addEventListener('edu-connect:profile-created', (event) => {
+  const profile = event.detail;
+  if (!profile || typeof profile.name !== 'string') return;
+  profiles.unshift(profile);
   form.reset();
   roleFilter.value = '';
   interestFilter.value = '';
