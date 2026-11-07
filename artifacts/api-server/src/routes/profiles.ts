@@ -1,5 +1,6 @@
 import { clerkClient, getAuth } from "@clerk/express";
 import {
+  GetMyDirectoryProfileResponse,
   GetMyResumeUrlResponse,
   ListDirectoryProfilesResponse,
   SaveMyDirectoryProfileBody,
@@ -59,6 +60,37 @@ router.get("/profiles", async (_req, res): Promise<void> => {
     );
 
   res.json(ListDirectoryProfilesResponse.parse(profiles));
+});
+
+router.get("/profiles/me", async (req, res): Promise<void> => {
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+
+  const [profile] = await db
+    .select({
+      id: directoryProfilesTable.id,
+      firstName: directoryProfilesTable.firstName,
+      middleName: directoryProfilesTable.middleName,
+      lastName: directoryProfilesTable.lastName,
+      email: directoryProfilesTable.email,
+      college: directoryProfilesTable.college,
+      major: directoryProfilesTable.major,
+      externalLinks: directoryProfilesTable.externalLinks,
+      resumeFileName: directoryProfilesTable.resumeFileName,
+    })
+    .from(directoryProfilesTable)
+    .where(eq(directoryProfilesTable.clerkUserId, userId))
+    .limit(1);
+
+  if (!profile) {
+    res.status(404).json({ error: "No directory profile exists for this account." });
+    return;
+  }
+
+  res.json(GetMyDirectoryProfileResponse.parse(profile));
 });
 
 router.post("/profiles/me", async (req, res): Promise<void> => {

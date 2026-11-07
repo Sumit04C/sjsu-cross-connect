@@ -23,6 +23,21 @@ export interface DirectoryProfile {
 
 export type DirectoryProfileList = DirectoryProfile[];
 
+export interface MyDirectoryProfile {
+  id: number;
+  firstName: string;
+  /** @nullable */
+  middleName: string | null;
+  lastName: string;
+  email: string;
+  college: string;
+  major: string;
+  /** @maxItems 3 */
+  externalLinks: string[];
+  /** @nullable */
+  resumeFileName: string | null;
+}
+
 export interface DirectoryProfileInput {
   /**
      * @minLength 1

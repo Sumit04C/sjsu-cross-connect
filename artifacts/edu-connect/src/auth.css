@@ -4,6 +4,12 @@
   gap: 28px;
 }
 
+.signed-in-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .login-trigger {
   border: 1px solid #174b43;
   border-radius: 999px;
@@ -165,6 +171,15 @@
 @media (max-width: 620px) {
   .masthead-actions {
     gap: 12px;
+  }
+
+  .signed-in-actions {
+    gap: 6px;
+  }
+
+  .signed-in-actions .login-trigger {
+    padding: 9px 12px;
+    font-size: 11px;
   }
 
   .masthead-actions .top-note {

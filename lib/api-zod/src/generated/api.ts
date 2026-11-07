@@ -38,6 +38,27 @@ export const ListDirectoryProfilesResponse = zod.array(ListDirectoryProfilesResp
 
 
 /**
+ * Returns the signed-in user's own profile, including their private email and resume filename.
+ * @summary Get the signed-in user's private profile
+ */
+export const getMyDirectoryProfileResponseExternalLinksMax = 3;
+
+
+
+export const GetMyDirectoryProfileResponse = zod.object({
+  "id": zod.number().int(),
+  "firstName": zod.string(),
+  "middleName": zod.string().nullable(),
+  "lastName": zod.string(),
+  "email": zod.string().email(),
+  "college": zod.string(),
+  "major": zod.string(),
+  "externalLinks": zod.array(zod.string().url()).max(getMyDirectoryProfileResponseExternalLinksMax),
+  "resumeFileName": zod.string().nullable()
+})
+
+
+/**
  * Requires a signed-in Clerk user with a verified SJSU email address.
  * @summary Save the signed-in user's profile
  */

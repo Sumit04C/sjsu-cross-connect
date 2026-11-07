@@ -11,6 +11,7 @@ export * from './directoryProfileInput';
 export * from './directoryProfileList';
 export * from './errorEnvelope';
 export * from './healthStatus';
+export * from './myDirectoryProfile';
 export * from './resumeDownloadUrl';
 export * from './resumeUploadRequest';
 export * from './resumeUploadResponse';

@@ -112,7 +112,7 @@ tr:nth-child(3n) .initials { background: #e8e5d4; color: #75643a; }
 .join-intro .eyebrow { color: var(--lime); }
 .join-intro h2 { font-size: clamp(38px, 4.5vw, 57px); max-width: 360px; }
 .join-intro p { color: #c1d0c7; font-size: 13px; max-width: 310px; margin-top: 19px; line-height: 1.7; }
-.privacy { border-top: 1px solid rgba(245,243,237,.23); margin-top: 34px; padding-top: 13px; color: #b9c7bf; font-size: 10px; line-height: 1.6; max-width: 300px; }
+.privacy { border-top: 1px solid rgba(245,243,237,.23); margin-top: 34px; padding-top: 14px; color: #d0dbd4; font-size: 14px; line-height: 1.75; max-width: 390px; }
 .privacy strong { color: var(--lime); font-weight: 500; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 17px 14px; }
 .field.full { grid-column: 1 / -1; }

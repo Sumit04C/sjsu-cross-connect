@@ -25,6 +25,7 @@ import type {
   DirectoryProfileList,
   ErrorEnvelope,
   HealthStatus,
+  MyDirectoryProfile,
   ResumeDownloadUrl,
   ResumeUploadRequest,
   ResumeUploadResponse
@@ -201,6 +202,84 @@ export function useListDirectoryProfiles<TData = Awaited<ReturnType<typeof listD
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListDirectoryProfilesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMyDirectoryProfileUrl = () => {
+
+
+
+
+  return `/api/profiles/me`
+}
+
+/**
+ * Returns the signed-in user's own profile, including their private email and resume filename.
+ * @summary Get the signed-in user's private profile
+ */
+export const getMyDirectoryProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<MyDirectoryProfile> => {
+
+  return customFetch<MyDirectoryProfile>(getGetMyDirectoryProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyDirectoryProfileQueryKey = () => {
+    return [
+    `/api/profiles/me`
+    ] as const;
+    }
+
+
+export const getGetMyDirectoryProfileQueryOptions = <TData = Awaited<ReturnType<typeof getMyDirectoryProfile>>, TError = ErrorType<ErrorEnvelope>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyDirectoryProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyDirectoryProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyDirectoryProfile>>> = ({ signal }) => getMyDirectoryProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyDirectoryProfile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyDirectoryProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getMyDirectoryProfile>>>
+export type GetMyDirectoryProfileQueryError = ErrorType<ErrorEnvelope>
+
+
+/**
+ * @summary Get the signed-in user's private profile
+ */
+
+export function useGetMyDirectoryProfile<TData = Awaited<ReturnType<typeof getMyDirectoryProfile>>, TError = ErrorType<ErrorEnvelope>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyDirectoryProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyDirectoryProfileQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

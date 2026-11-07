@@ -407,14 +407,32 @@ function LoginControl() {
   return (
     <>
       {isSignedIn ? (
-        <button
-          className="login-trigger"
-          type="button"
-          onClick={() => clerk.signOut()}
-          aria-label={`Log out${user?.primaryEmailAddress?.emailAddress ? ` ${user.primaryEmailAddress.emailAddress}` : ""}`}
-        >
-          Log out
-        </button>
+        <div className="signed-in-actions">
+          <button
+            className="login-trigger profile-edit-trigger"
+            type="button"
+            data-testid="button-edit-profile"
+            onClick={() => {
+              window.dispatchEvent(
+                new CustomEvent("edu-connect:edit-profile", {
+                  detail: {
+                    email: user?.primaryEmailAddress?.emailAddress ?? "",
+                  },
+                }),
+              );
+            }}
+          >
+            Edit profile
+          </button>
+          <button
+            className="login-trigger"
+            type="button"
+            onClick={() => clerk.signOut()}
+            aria-label={`Log out${user?.primaryEmailAddress?.emailAddress ? ` ${user.primaryEmailAddress.emailAddress}` : ""}`}
+          >
+            Log out
+          </button>
+        </div>
       ) : (
         <button
           className="login-trigger"

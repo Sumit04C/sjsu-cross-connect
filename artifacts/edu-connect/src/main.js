@@ -1,4 +1,5 @@
 import './style.css';
+import { getMyDirectoryProfile } from '@workspace/api-client-react';
 
 let profiles = [];
 let profilesLoadFailed = false;
@@ -12,6 +13,11 @@ const count = document.querySelector('#result-count');
 const empty = document.querySelector('#empty-state');
 const form = document.querySelector('#join-form');
 const status = document.querySelector('#form-status');
+const emailInput = document.querySelector('#email');
+const submitButton = document.querySelector('#profile-submit');
+const resumeHint = document.querySelector('#resume-hint');
+const defaultResumeHint = 'PDF or DOCX, up to 10 MB. Your resume is private.';
+let editingProfile = false;
 
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -72,6 +78,56 @@ document.querySelector('#clear-filters').addEventListener('click', () => {
   collegeFilter.value = '';
   render();
   search.focus();
+});
+
+function setProfileFormMode(isEditing) {
+  editingProfile = isEditing;
+  emailInput.readOnly = isEditing;
+  submitButton.innerHTML = isEditing
+    ? 'Save profile'
+    : 'Continue to account setup <span aria-hidden="true">→</span>';
+  if (!isEditing) resumeHint.textContent = defaultResumeHint;
+}
+
+window.addEventListener('edu-connect:edit-profile', async (event) => {
+  const email = String(event.detail?.email || '').trim();
+  status.textContent = 'Loading your profile…';
+  document.querySelector('#join-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  try {
+    let profile;
+    try {
+      profile = await getMyDirectoryProfile();
+    } catch (error) {
+      if (error?.status !== 404) throw error;
+      form.reset();
+      emailInput.value = email;
+      setProfileFormMode(true);
+      resumeHint.textContent = defaultResumeHint;
+      status.textContent = 'You do not have a directory profile yet. Complete the form to create one.';
+      return;
+    }
+
+    form.elements.firstName.value = profile.firstName || '';
+    form.elements.middleName.value = profile.middleName || '';
+    form.elements.lastName.value = profile.lastName || '';
+    emailInput.value = profile.email || email;
+    form.elements.college.value = profile.college || '';
+    form.elements.major.value = profile.major || '';
+    ['externalLink1', 'externalLink2', 'externalLink3'].forEach((name, index) => {
+      form.elements[name].value = profile.externalLinks?.[index] || '';
+    });
+    form.elements.resume.value = '';
+    setProfileFormMode(true);
+    resumeHint.textContent = profile.resumeFileName
+      ? `Currently attached: ${profile.resumeFileName}. Choose a PDF or DOCX to replace it, or leave empty to keep it.`
+      : defaultResumeHint;
+    status.textContent = 'Your profile is loaded. Make changes and save when you are ready.';
+  } catch (error) {
+    setProfileFormMode(false);
+    status.textContent = error instanceof Error
+      ? error.message
+      : 'Could not load your profile. Please try again.';
+  }
 });
 
 form.addEventListener('submit', (event) => {
@@ -186,6 +242,7 @@ async function saveProfile(profile) {
 window.addEventListener('edu-connect:profile-created', async (event) => {
   const profile = event.detail;
   if (!profile || typeof profile.firstName !== 'string') return;
+  const wasEditing = editingProfile;
   try {
     const savedProfile = await saveProfile(profile);
     const existingIndex = profiles.findIndex((item) => item.id === savedProfile.id);
@@ -196,7 +253,11 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
     collegeFilter.value = '';
     profilesLoadFailed = false;
     render();
-    status.textContent = profile.resumeFile
+    form.reset();
+    setProfileFormMode(false);
+    status.textContent = wasEditing
+      ? 'Your profile has been updated.'
+      : profile.resumeFile
       ? 'Your profile is saved. Your resume is stored privately.'
       : 'Your profile is saved and now appears in the directory.';
     document.querySelector('#directory-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
