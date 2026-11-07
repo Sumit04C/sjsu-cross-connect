@@ -20,6 +20,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AiMatchRequest,
+  AiMatchResponse,
+  ConnectionMessageRequest,
+  ConnectionMessageResponse,
   DirectoryProfile,
   DirectoryProfileInput,
   DirectoryProfileList,
@@ -57,6 +61,184 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getRecommendStudentMatchesUrl = () => {
+
+
+
+
+  return `/api/ai/matches`
+}
+
+/**
+ * Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session each hour.
+ * @summary Recommend student matches
+ */
+export const recommendStudentMatches = async (aiMatchRequest: AiMatchRequest, options?: Parameters<typeof customFetch>[1]): Promise<AiMatchResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AiMatchResponse>(getRecommendStudentMatchesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(aiMatchRequest)
+  }
+);}
+
+
+
+
+
+export const getRecommendStudentMatchesMutationKey = () => ['recommendStudentMatches'] as const;
+
+export const getRecommendStudentMatchesMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recommendStudentMatches>>, TError,RecommendStudentMatchesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recommendStudentMatches>>, TError,RecommendStudentMatchesMutationVariables, TContext> => {
+
+const mutationKey = getRecommendStudentMatchesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recommendStudentMatches>>, RecommendStudentMatchesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  recommendStudentMatches(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecommendStudentMatchesMutationResult = NonNullable<Awaited<ReturnType<typeof recommendStudentMatches>>>
+    export type RecommendStudentMatchesMutationBody = BodyType<AiMatchRequest>
+    export type RecommendStudentMatchesMutationError = ErrorType<ErrorEnvelope>
+    export type RecommendStudentMatchesMutationVariables = {data: BodyType<AiMatchRequest>}
+
+    /**
+ * @summary Recommend student matches
+ */
+export const useRecommendStudentMatches = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recommendStudentMatches>>, TError,RecommendStudentMatchesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recommendStudentMatches>>,
+        TError,
+        RecommendStudentMatchesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecommendStudentMatchesMutationOptions(options));
+    }
+
+export const getDraftConnectionMessageUrl = () => {
+
+
+
+
+  return `/api/ai/connection-messages`
+}
+
+/**
+ * Drafts a message using public profile information and optional visitor context. Shares the five-per-hour browser-session limit with recommendations.
+ * @summary Draft a student connection message
+ */
+export const draftConnectionMessage = async (connectionMessageRequest: ConnectionMessageRequest, options?: Parameters<typeof customFetch>[1]): Promise<ConnectionMessageResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ConnectionMessageResponse>(getDraftConnectionMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(connectionMessageRequest)
+  }
+);}
+
+
+
+
+
+export const getDraftConnectionMessageMutationKey = () => ['draftConnectionMessage'] as const;
+
+export const getDraftConnectionMessageMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof draftConnectionMessage>>, TError,DraftConnectionMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof draftConnectionMessage>>, TError,DraftConnectionMessageMutationVariables, TContext> => {
+
+const mutationKey = getDraftConnectionMessageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof draftConnectionMessage>>, DraftConnectionMessageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  draftConnectionMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DraftConnectionMessageMutationResult = NonNullable<Awaited<ReturnType<typeof draftConnectionMessage>>>
+    export type DraftConnectionMessageMutationBody = BodyType<ConnectionMessageRequest>
+    export type DraftConnectionMessageMutationError = ErrorType<ErrorEnvelope>
+    export type DraftConnectionMessageMutationVariables = {data: BodyType<ConnectionMessageRequest>}
+
+    /**
+ * @summary Draft a student connection message
+ */
+export const useDraftConnectionMessage = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof draftConnectionMessage>>, TError,DraftConnectionMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof draftConnectionMessage>>,
+        TError,
+        DraftConnectionMessageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDraftConnectionMessageMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 

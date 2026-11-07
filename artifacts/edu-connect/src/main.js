@@ -1,10 +1,26 @@
 import './style.css';
-import { getMyDirectoryProfile } from '@workspace/api-client-react';
+import {
+  draftConnectionMessage,
+  getMyDirectoryProfile,
+  recommendStudentMatches
+} from '@workspace/api-client-react';
 
 let profiles = [];
 let profilesLoadFailed = false;
 const apiBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`;
 const maxResumeBytes = 10 * 1024 * 1024;
+const matchForm = document.querySelector('#match-form');
+const matchQuery = document.querySelector('#match-query');
+const matchSubmit = document.querySelector('#match-submit');
+const matchStatus = document.querySelector('#match-status');
+const matchResults = document.querySelector('#match-results');
+const draftForm = document.querySelector('#draft-form');
+const draftProfile = document.querySelector('#draft-profile');
+const draftContext = document.querySelector('#draft-context');
+const draftSubmit = document.querySelector('#draft-submit');
+const draftStatus = document.querySelector('#draft-status');
+const draftResult = document.querySelector('#draft-result');
+const hourlyLimitMessage = 'You have reached the limit for this hour, try again later';
 
 const tableBody = document.querySelector('#profiles');
 const search = document.querySelector('#search');
@@ -141,6 +157,7 @@ function renderDirectory() {
       <td>${linksCell}</td>
     </tr>`;
   }).join('');
+  renderDraftProfileOptions();
   count.textContent = `${visible.length} ${visible.length === 1 ? 'profile' : 'profiles'} · ${profiles.length} in the circle`;
   if (profilesLoadFailed) {
     empty.innerHTML = '<strong>Directory unavailable.</strong>Please refresh to try again.';
@@ -151,6 +168,144 @@ function renderDirectory() {
   }
   empty.style.display = visible.length ? 'none' : 'block';
 }
+
+function renderDraftProfileOptions() {
+  const selectedId = draftProfile.value;
+  const options = profiles.map((person) => {
+    const option = document.createElement('option');
+    option.value = String(person.id);
+    option.textContent = `${[person.firstName, person.middleName, person.lastName].filter(Boolean).join(' ')} — ${person.major}`;
+    return option;
+  });
+  draftProfile.replaceChildren(new Option('Select from the directory', ''), ...options);
+  if (selectedId && profiles.some((person) => String(person.id) === selectedId)) {
+    draftProfile.value = selectedId;
+  }
+}
+
+function getApiStatus(error) {
+  return error?.status ?? error?.response?.status ?? error?.cause?.status;
+}
+
+function apiErrorMessage(error, fallback) {
+  if (getApiStatus(error) === 429) return hourlyLimitMessage;
+  return error instanceof Error && error.message
+    ? error.message
+    : fallback;
+}
+
+function setGuideStatus(element, message, state = '') {
+  element.textContent = message;
+  element.hidden = !message;
+  element.dataset.state = state;
+}
+
+function findProfile(profileId) {
+  return profiles.find((person) => person.id === profileId);
+}
+
+function buildMatchCard(match, index) {
+  const profile = findProfile(match.profileId);
+  const card = document.createElement('article');
+  card.className = 'match-card';
+  card.dataset.testid = `card-student-match-${match.profileId}`;
+
+  const cardHeader = document.createElement('div');
+  cardHeader.className = 'match-card-heading';
+  const name = document.createElement('h4');
+  name.textContent = profile
+    ? [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ')
+    : 'Student profile';
+  const ordinal = document.createElement('span');
+  ordinal.className = 'match-ordinal';
+  ordinal.textContent = `0${index + 1}`;
+  cardHeader.append(name, ordinal);
+
+  const details = document.createElement('p');
+  details.className = 'match-meta';
+  details.textContent = profile
+    ? `${profile.major} · ${profile.college}`
+    : 'Directory profile';
+  const reason = document.createElement('p');
+  reason.className = 'match-reason';
+  reason.textContent = match.reason;
+  reason.dataset.testid = `text-match-reason-${match.profileId}`;
+
+  const selectButton = document.createElement('button');
+  selectButton.type = 'button';
+  selectButton.className = 'match-select-button';
+  selectButton.dataset.testid = `button-message-match-${match.profileId}`;
+  selectButton.textContent = 'Draft a message';
+  selectButton.disabled = !profile;
+  selectButton.addEventListener('click', () => {
+    if (!profile) return;
+    draftProfile.value = String(profile.id);
+    draftForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    draftContext.focus({ preventScroll: true });
+  });
+
+  card.append(cardHeader, details, reason, selectButton);
+  return card;
+}
+
+matchForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const query = matchQuery.value.trim();
+  if (!query) {
+    matchQuery.focus();
+    return;
+  }
+  matchSubmit.disabled = true;
+  matchSubmit.textContent = 'Finding students…';
+  matchResults.replaceChildren();
+  setGuideStatus(matchStatus, 'Looking across the directory for a useful connection…', 'loading');
+  try {
+    const response = await recommendStudentMatches({ query });
+    const matches = Array.isArray(response?.matches) ? response.matches : [];
+    if (!matches.length) {
+      setGuideStatus(matchStatus, 'No suggestions this time. Try describing your interests in a different way.', 'empty');
+      return;
+    }
+    setGuideStatus(matchStatus, `${matches.length} ${matches.length === 1 ? 'student' : 'students'} to consider.`, 'success');
+    matchResults.replaceChildren(...matches.map(buildMatchCard));
+  } catch (error) {
+    setGuideStatus(matchStatus, apiErrorMessage(error, 'We couldn’t find suggestions right now. Please try again.'), 'error');
+  } finally {
+    matchSubmit.disabled = false;
+    matchSubmit.innerHTML = 'Find students <span aria-hidden="true">→</span>';
+  }
+});
+
+draftForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const profileId = Number(draftProfile.value);
+  if (!Number.isInteger(profileId) || profileId < 1) {
+    draftProfile.focus();
+    return;
+  }
+  const context = draftContext.value.trim();
+  const request = { profileId, ...(context ? { context } : {}) };
+  draftSubmit.disabled = true;
+  draftSubmit.textContent = 'Writing a first draft…';
+  draftResult.hidden = true;
+  draftResult.textContent = '';
+  setGuideStatus(draftStatus, 'Putting a thoughtful opening together…', 'loading');
+  try {
+    const response = await draftConnectionMessage(request);
+    if (typeof response?.message !== 'string' || !response.message.trim()) {
+      setGuideStatus(draftStatus, 'No draft came back. Please try again.', 'empty');
+      return;
+    }
+    setGuideStatus(draftStatus, 'A first draft, ready for your own voice.', 'success');
+    draftResult.textContent = response.message;
+    draftResult.hidden = false;
+  } catch (error) {
+    setGuideStatus(draftStatus, apiErrorMessage(error, 'We couldn’t draft a message right now. Please try again.'), 'error');
+  } finally {
+    draftSubmit.disabled = false;
+    draftSubmit.innerHTML = 'Draft a message <span aria-hidden="true">→</span>';
+  }
+});
 
 function render() {
   Object.keys(filterControls).forEach(renderFilterOptions);

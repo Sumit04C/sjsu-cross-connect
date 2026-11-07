@@ -5,6 +5,43 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface AiMatchRequest {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  query: string;
+}
+
+export interface AiStudentMatch {
+  profileId: number;
+  /**
+     * @minLength 1
+     * @maxLength 400
+     */
+  reason: string;
+}
+
+export interface AiMatchResponse {
+  /** @maxItems 5 */
+  matches: AiStudentMatch[];
+}
+
+export interface ConnectionMessageRequest {
+  /** @minimum 1 */
+  profileId: number;
+  /** @maxLength 500 */
+  context?: string;
+}
+
+export interface ConnectionMessageResponse {
+  /**
+     * @minLength 1
+     * @maxLength 1500
+     */
+  message: string;
+}
+
 export interface HealthStatus {
   status: string;
 }

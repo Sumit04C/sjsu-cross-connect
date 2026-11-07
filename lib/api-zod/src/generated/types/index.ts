@@ -6,6 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './aiMatchRequest';
+export * from './aiMatchResponse';
+export * from './aiStudentMatch';
+export * from './connectionMessageRequest';
+export * from './connectionMessageResponse';
 export * from './directoryProfile';
 export * from './directoryProfileInput';
 export * from './directoryProfileList';

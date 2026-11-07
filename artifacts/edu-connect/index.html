@@ -34,8 +34,51 @@
           <p class="hero-copy">A small bridge between big questions. Discover San José State students across colleges and majors, and connect with peers following similar academic and career paths.</p>
         </div>
       </section>
+      <section class="connection-guide" aria-labelledby="connection-guide-title">
+        <div class="section-rule"><span class="section-label">A little help getting started</span><span class="section-label">No account needed</span></div>
+        <div class="guide-heading">
+          <div>
+            <p class="eyebrow">Two ways to begin</p>
+            <h2 id="connection-guide-title">Turn a question<br>into a conversation.</h2>
+          </div>
+          <div class="guide-intro-wrap">
+            <p class="guide-intro">Tell us what you’re curious about, or choose someone from the directory. We’ll help you find a thoughtful first step.</p>
+            <p class="ai-privacy-note">Your prompt and public directory details are sent to OpenAI. Emails and resumes stay private; drafts are not sent for you.</p>
+          </div>
+        </div>
+        <div class="guide-grid">
+          <section class="guide-panel match-panel" aria-labelledby="match-title">
+            <div class="guide-panel-top"><span class="guide-index"></span><span class="guide-kicker"></span></div>
+            <h3 id="match-title">Who might share your question?</h3>
+            <p class="guide-description">Describe a topic, project, or kind of peer you hope to meet.</p>
+            <form id="match-form" class="guide-form">
+              <label for="match-query">What would you like to connect about?</label>
+              <textarea class="control guide-textarea" id="match-query" name="query" maxlength="500" required placeholder="I’m exploring accessible product design and would love to compare approaches…"></textarea>
+              <div class="guide-form-bottom"><span class="guide-hint">Up to 500 characters</span><button class="guide-button" id="match-submit" type="submit" data-testid="button-find-matches">Find students <span aria-hidden="true">→</span></button></div>
+            </form>
+            <div id="match-status" class="guide-status" role="status" aria-live="polite" data-testid="status-match-results" hidden></div>
+            <div id="match-results" class="match-results" aria-live="polite" data-testid="list-match-results"></div>
+          </section>
+          <section class="guide-panel draft-panel" aria-labelledby="draft-title">
+            <div class="guide-panel-top"><span class="guide-index"></span><span class="guide-kicker"></span></div>
+            <h3 id="draft-title">Start with a good hello.</h3>
+            <p class="guide-description">Choose a student and add a little context for a more personal draft.</p>
+            <form id="draft-form" class="guide-form">
+              <label for="draft-profile">Choose a student</label>
+              <select class="control" id="draft-profile" name="profileId" required data-testid="select-draft-student">
+                <option value="">Select from the directory</option>
+              </select>
+              <label for="draft-context">What would you like to mention? <span class="optional-label">(optional)</span></label>
+              <textarea class="control guide-textarea" id="draft-context" name="context" maxlength="500" placeholder="A shared class, an idea you’re working on, or a question…"></textarea>
+              <div class="guide-form-bottom"><span class="guide-hint">Your note is a starting point to make your own</span><button class="guide-button" id="draft-submit" type="submit" data-testid="button-draft-message">Draft a message <span aria-hidden="true">→</span></button></div>
+            </form>
+            <div id="draft-status" class="guide-status" role="status" aria-live="polite" data-testid="status-draft-message" hidden></div>
+            <div id="draft-result" class="draft-result" data-testid="text-draft-message" hidden></div>
+          </section>
+        </div>
+      </section>
       <section class="directory" aria-labelledby="directory-title">
-        <div class="section-rule"><span class="section-label">01 / The directory</span><span class="section-label">People, not profiles</span></div>
+        <div class="section-rule"><span class="section-label"></span><span class="section-label"></span></div>
         <div class="directory-head">
           <div><h2 id="directory-title">Student Search and Filtering</h2><p class="subheading">Discover students by college and major.</p></div>
           <span id="result-count" class="count" aria-live="polite"></span>

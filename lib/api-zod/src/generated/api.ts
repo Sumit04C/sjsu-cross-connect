@@ -9,6 +9,55 @@ import * as zod from 'zod';
 
 
 /**
+ * Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session each hour.
+ * @summary Recommend student matches
+ */
+export const recommendStudentMatchesBodyQueryMax = 500;
+
+
+
+export const RecommendStudentMatchesBody = zod.object({
+  "query": zod.string().min(1).max(recommendStudentMatchesBodyQueryMax)
+})
+
+export const recommendStudentMatchesResponseMatchesItemReasonMax = 400;
+
+export const recommendStudentMatchesResponseMatchesMax = 5;
+
+
+
+export const RecommendStudentMatchesResponse = zod.object({
+  "matches": zod.array(zod.object({
+  "profileId": zod.number().int(),
+  "reason": zod.string().min(1).max(recommendStudentMatchesResponseMatchesItemReasonMax)
+})).max(recommendStudentMatchesResponseMatchesMax)
+})
+
+
+/**
+ * Drafts a message using public profile information and optional visitor context. Shares the five-per-hour browser-session limit with recommendations.
+ * @summary Draft a student connection message
+ */
+
+export const draftConnectionMessageBodyContextMax = 500;
+
+
+
+export const DraftConnectionMessageBody = zod.object({
+  "profileId": zod.number().int().min(1),
+  "context": zod.string().max(draftConnectionMessageBodyContextMax).optional()
+})
+
+export const draftConnectionMessageResponseMessageMax = 1500;
+
+
+
+export const DraftConnectionMessageResponse = zod.object({
+  "message": zod.string().min(1).max(draftConnectionMessageResponseMessageMax)
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */

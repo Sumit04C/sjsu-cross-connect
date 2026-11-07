@@ -10,11 +10,105 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: ai
+    description: AI-powered student recommendations and message drafting
   - name: profiles
     description: Student directory profiles
   - name: storage
     description: Private resume uploads
 paths:
+  /ai/matches:
+    post:
+      operationId: recommendStudentMatches
+      tags: [ai]
+      summary: Recommend student matches
+      description: Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session each hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiMatchRequest"
+      responses:
+        "200":
+          description: Recommended students and match reasons
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiMatchResponse"
+        "400":
+          description: Invalid recommendation request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Browser session has reached the hourly AI request limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "502":
+          description: The model could not produce recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: AI service is not configured or temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /ai/connection-messages:
+    post:
+      operationId: draftConnectionMessage
+      tags: [ai]
+      summary: Draft a student connection message
+      description: Drafts a message using public profile information and optional visitor context. Shares the five-per-hour browser-session limit with recommendations.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionMessageRequest"
+      responses:
+        "200":
+          description: Draft message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectionMessageResponse"
+        "400":
+          description: Invalid message request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: The selected student profile does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Browser session has reached the hourly AI request limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "502":
+          description: The model could not draft a message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: AI service is not configured or temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /healthz:
     get:
       operationId: healthCheck
@@ -171,6 +265,51 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
 components:
   schemas:
+    AiMatchRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required: [query]
+    AiStudentMatch:
+      type: object
+      properties:
+        profileId:
+          type: integer
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 400
+      required: [profileId, reason]
+    AiMatchResponse:
+      type: object
+      properties:
+        matches:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/AiStudentMatch"
+      required: [matches]
+    ConnectionMessageRequest:
+      type: object
+      properties:
+        profileId:
+          type: integer
+          minimum: 1
+        context:
+          type: string
+          maxLength: 500
+      required: [profileId]
+    ConnectionMessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 1500
+      required: [message]
     HealthStatus:
       type: object
       properties:
