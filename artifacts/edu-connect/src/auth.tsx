@@ -35,9 +35,12 @@ function LoginControl() {
   const [isOpen, setIsOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [code, setCode] = useState("");
-  const [step, setStep] = useState<"credentials" | "code">("credentials");
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [step, setStep] = useState<
+    "credentials" | "code" | "reset-code" | "new-password"
+  >("credentials");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [pendingProfile, setPendingProfile] = useState<DirectoryProfile | null>(
     null,
   );
@@ -49,6 +52,7 @@ function LoginControl() {
     setIsOpen(false);
     setEmail("");
     setPassword("");
+    setConfirmPassword("");
     setCode("");
     setStep("credentials");
     setMode("signin");
@@ -65,6 +69,7 @@ function LoginControl() {
       const normalizedEmail = emailAddress.trim();
       setEmail(normalizedEmail);
       setPassword("");
+      setConfirmPassword("");
       setStep("credentials");
       setMode("signup");
       setPendingProfile(profile);
@@ -118,7 +123,7 @@ function LoginControl() {
         if (sent.error) throw sent.error;
         setPassword("");
         setMessage(`Enter the 6-digit code sent to ${normalizedEmail}.`);
-      } else {
+      } else if (mode === "signin") {
         const passwordResult = await signIn.password({
           emailAddress: normalizedEmail,
           password,
@@ -159,6 +164,37 @@ function LoginControl() {
     }
   };
 
+  const startPasswordReset = async () => {
+    const emailInput = document.getElementById(
+      "login-email",
+    ) as HTMLInputElement | null;
+    if (!emailInput?.reportValidity()) return;
+
+    const normalizedEmail = email.trim();
+    setEmail(normalizedEmail);
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      const created = await signIn.create({ identifier: normalizedEmail });
+      if (!created.error) {
+        await signIn.resetPasswordEmailCode.sendCode();
+      }
+    } catch {
+      // Keep the response the same whether or not an account exists.
+    } finally {
+      setMode("reset");
+      setStep("reset-code");
+      setPassword("");
+      setConfirmPassword("");
+      setCode("");
+      setMessage(
+        "If an account exists for this email, a reset code should arrive shortly. Check your inbox and spam folder.",
+      );
+      setBusy(false);
+    }
+  };
+
   const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -186,6 +222,19 @@ function LoginControl() {
             }),
           );
         }
+      } else if (step === "reset-code") {
+        const result = await signIn.resetPasswordEmailCode.verifyCode({ code });
+        if (result.error || signIn.status !== "needs_new_password") {
+          throw new Error(
+            "That reset code couldn't be verified. Check it or request another code.",
+          );
+        }
+        setCode("");
+        setPassword("");
+        setConfirmPassword("");
+        setStep("new-password");
+        setMessage("Choose a new password for your account.");
+        return;
       } else {
         const result = await signIn.mfa.verifyEmailCode({ code });
         if (result.error) throw result.error;
@@ -205,9 +254,78 @@ function LoginControl() {
       close();
     } catch (cause) {
       setError(
+        step === "reset-code"
+          ? "That reset code couldn't be verified. Check it or request another code."
+          : cause instanceof Error
+            ? cause.message
+            : "That code didn't work. Check it and try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitNewPassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    if (password !== confirmPassword) {
+      setError("Those passwords don't match.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const result = await signIn.resetPasswordEmailCode.submitPassword({
+        password,
+      });
+      if (result.error) throw result.error;
+
+      if (signIn.status === "complete") {
+        const finalized = await signIn.finalize();
+        if (finalized.error) throw finalized.error;
+        if (pendingProfile) {
+          window.dispatchEvent(
+            new CustomEvent("edu-connect:profile-created", {
+              detail: pendingProfile,
+            }),
+          );
+        }
+        close();
+        return;
+      }
+
+      if (
+        signIn.status === "needs_second_factor" ||
+        signIn.status === "needs_client_trust"
+      ) {
+        const emailCodeFactor = signIn.supportedSecondFactors.find(
+          (factor) => factor.strategy === "email_code",
+        );
+        if (!emailCodeFactor) {
+          throw new Error(
+            "Your password was reset, but email-code verification isn't available for this account.",
+          );
+        }
+        const sent = await signIn.mfa.sendEmailCode();
+        if (sent.error) throw sent.error;
+        setPassword("");
+        setConfirmPassword("");
+        setCode("");
+        setStep("code");
+        setMessage(
+          `Your password was reset. Enter the 6-digit code sent to ${email.trim()} to finish signing in.`,
+        );
+        return;
+      }
+
+      throw new Error(
+        "Your password reset needs another verification step. Please try again.",
+      );
+    } catch (cause) {
+      setError(
         cause instanceof Error
           ? cause.message
-          : "That code didn't work. Check it and try again.",
+          : "We couldn't save that password. Check the requirements and try again.",
       );
     } finally {
       setBusy(false);
@@ -218,6 +336,18 @@ function LoginControl() {
     setError("");
     setBusy(true);
     try {
+      if (step === "reset-code") {
+        try {
+          await signIn.resetPasswordEmailCode.sendCode();
+        } catch {
+          // Keep resend responses generic to avoid revealing account existence.
+        }
+        setMessage(
+          "If an account exists for this email, another reset code should arrive shortly.",
+        );
+        return;
+      }
+
       const result =
         mode === "signup"
           ? await signUp.verifications.sendEmailCode()
@@ -237,15 +367,42 @@ function LoginControl() {
 
   const changeEmail = () => {
     if (mode === "signup") void signUp.reset();
-    else void signIn.reset();
+    else {
+      void signIn.reset();
+      setMode("signin");
+    }
     setStep("credentials");
     setPassword("");
+    setConfirmPassword("");
     setCode("");
     setMessage("");
     setError("");
   };
 
   if (!isLoaded) return null;
+
+  const title =
+    step === "credentials"
+      ? mode === "signup"
+        ? "Join the circle."
+        : "Welcome back."
+      : step === "new-password"
+        ? "Choose a new password."
+        : "Check your inbox.";
+  const description =
+    step === "credentials"
+      ? mode === "signup"
+        ? "Create an account with your email and password. We'll send a code to verify it."
+        : "Enter your email and password. We'll send a code to finish logging in."
+      : step === "reset-code"
+        ? `If an account exists for ${email.trim()}, a reset code was sent. Enter it below.`
+        : step === "new-password"
+          ? "Your code is verified. Set and confirm your new password."
+          : mode === "signup"
+            ? `Enter the 6-digit code to verify ${email.trim()} and create your account.`
+            : mode === "reset"
+              ? `Your password was reset. Enter the 6-digit code sent to ${email.trim()} to finish signing in.`
+              : `We sent a 6-digit code to ${email.trim()}.`;
 
   return (
     <>
@@ -292,22 +449,8 @@ function LoginControl() {
               ×
             </button>
             <span className="login-eyebrow">EDU CONNECT</span>
-            <h2 id="login-title">
-              {step === "credentials"
-                ? mode === "signup"
-                  ? "Join the circle."
-                  : "Welcome back."
-                : "Check your inbox."}
-            </h2>
-            <p className="login-description">
-              {step === "credentials"
-                ? mode === "signup"
-                  ? "Create an account with your email and password. We'll send a code to verify it."
-                  : "Enter your email and password. We'll send a code to finish logging in."
-                : mode === "signup"
-                  ? `Enter the 6-digit code to verify ${email.trim()} and create your account.`
-                  : `We sent a 6-digit code to ${email.trim()}.`}
-            </p>
+            <h2 id="login-title">{title}</h2>
+            <p className="login-description">{description}</p>
             {step === "credentials" ? (
               <form onSubmit={sendCode}>
                 <label className="login-label" htmlFor="login-email">
@@ -338,6 +481,16 @@ function LoginControl() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />
+                {mode === "signin" && (
+                  <button
+                    className="login-forgot"
+                    type="button"
+                    disabled={busy}
+                    onClick={startPasswordReset}
+                  >
+                    Forgot password?
+                  </button>
+                )}
                 {error && <p className="login-error" role="alert">{error}</p>}
                 <button className="login-submit" disabled={busy} type="submit">
                   {busy
@@ -363,6 +516,7 @@ function LoginControl() {
                     setMode("signin");
                     setStep("credentials");
                     setPassword("");
+                    setConfirmPassword("");
                     setCode("");
                     setError("");
                     setMessage("");
@@ -371,6 +525,95 @@ function LoginControl() {
                   {mode === "signup"
                     ? "Already have an account? Log in"
                     : "New here? Join the directory"}
+                </button>
+              </form>
+            ) : step === "reset-code" ? (
+              <form onSubmit={verifyCode}>
+                <label className="login-label" htmlFor="reset-code">
+                  Password reset code
+                </label>
+                <input
+                  id="reset-code"
+                  className="login-input login-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                  minLength={6}
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  value={code}
+                  onChange={(event) =>
+                    setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="000000"
+                />
+                {message && <p className="login-message" role="status">{message}</p>}
+                {error && <p className="login-error" role="alert">{error}</p>}
+                <button
+                  className="login-submit"
+                  disabled={busy || code.length !== 6}
+                  type="submit"
+                >
+                  {busy ? "Checking…" : "Verify reset code"}
+                </button>
+                <button
+                  className="login-back"
+                  type="button"
+                  disabled={busy}
+                  onClick={resendCode}
+                >
+                  Resend reset code
+                </button>
+                <button
+                  className="login-back"
+                  type="button"
+                  disabled={busy}
+                  onClick={changeEmail}
+                >
+                  Use a different email
+                </button>
+              </form>
+            ) : step === "new-password" ? (
+              <form onSubmit={submitNewPassword}>
+                <label className="login-label" htmlFor="new-password">
+                  New password
+                </label>
+                <input
+                  id="new-password"
+                  className="login-input"
+                  type="password"
+                  autoComplete="new-password"
+                  autoFocus
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+                <label className="login-label" htmlFor="confirm-password">
+                  Confirm new password
+                </label>
+                <input
+                  id="confirm-password"
+                  className="login-input"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                />
+                {message && <p className="login-message" role="status">{message}</p>}
+                {error && <p className="login-error" role="alert">{error}</p>}
+                <button className="login-submit" disabled={busy} type="submit">
+                  {busy ? "Saving password…" : "Save new password"}
+                </button>
+                <button
+                  className="login-back"
+                  type="button"
+                  disabled={busy}
+                  onClick={changeEmail}
+                >
+                  Use a different email
                 </button>
               </form>
             ) : (
@@ -406,7 +649,9 @@ function LoginControl() {
                     ? "Checking…"
                     : mode === "signup"
                       ? "Verify and create account"
-                      : "Log in"}
+                      : mode === "reset"
+                        ? "Finish logging in"
+                        : "Log in"}
                 </button>
                 <button
                   className="login-back"
