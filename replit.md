@@ -13,7 +13,7 @@ A student and instructor directory for finding people with shared research and c
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- No secrets or database are required by the current directory demo or API health endpoint. The unused database library requires `DATABASE_URL` if database-backed features are added later.
+- Email-code login uses the configured Clerk auth service and its Replit-managed secrets; no separate email API key is needed. The unused database library requires `DATABASE_URL` only if database-backed features are added later.
 
 ## Stack
 
@@ -37,7 +37,7 @@ _Populate as you build — non-obvious choices a reader couldn't infer from the 
 
 ## Product
 
-The directory includes sample student/instructor profiles, text search, role and interest filters, and a student profile form. Added profiles remain in browser memory only and disappear on reload; the current frontend does not save profiles to the API.
+The directory includes sample student/instructor profiles, text search, role and interest filters, and a student profile form. Added profiles remain in browser memory only and disappear on reload; the current frontend does not save profiles to the API. Users can sign in with an email and one-time code using the configured Clerk auth service.
 
 ## User preferences
 
