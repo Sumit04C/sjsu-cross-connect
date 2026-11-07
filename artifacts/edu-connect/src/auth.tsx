@@ -33,8 +33,9 @@ function LoginControl() {
   const [isOpen, setIsOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [step, setStep] = useState<"email" | "code">("email");
+  const [step, setStep] = useState<"credentials" | "code">("credentials");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [pendingProfile, setPendingProfile] = useState<DirectoryProfile | null>(
     null,
@@ -47,8 +48,9 @@ function LoginControl() {
     setIsOpen(false);
     setEmail("");
     setDisplayName("");
+    setPassword("");
     setCode("");
-    setStep("email");
+    setStep("credentials");
     setMode("signin");
     setPendingProfile(null);
     setMessage("");
@@ -56,7 +58,7 @@ function LoginControl() {
   };
 
   const beginSignUp = useCallback(
-    async (
+    (
       emailAddress: string,
       profile: DirectoryProfile | null = null,
       fullName = "",
@@ -64,38 +66,15 @@ function LoginControl() {
       const normalizedEmail = emailAddress.trim();
       setEmail(normalizedEmail);
       setDisplayName(fullName);
+      setPassword("");
+      setStep("credentials");
       setMode("signup");
       setPendingProfile(profile);
       setIsOpen(true);
       setError("");
       setMessage("");
-      setBusy(true);
-      try {
-        const created = await signUp.create({ emailAddress: normalizedEmail });
-        if (created.error) {
-          if (signUp.isTransferable) {
-            throw new Error(
-              "An account already exists with this email. Choose Log in below.",
-            );
-          }
-          throw created.error;
-        }
-
-        setStep("code");
-        const sent = await signUp.verifications.sendEmailCode();
-        if (sent.error) throw sent.error;
-        setMessage(`Enter the 6-digit code sent to ${normalizedEmail}.`);
-      } catch (cause) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "We couldn't create the account. Check the email and try again.",
-        );
-      } finally {
-        setBusy(false);
-      }
     },
-    [signUp],
+    [],
   );
 
   useEffect(() => {
@@ -114,25 +93,63 @@ function LoginControl() {
 
   const sendCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (mode === "signup") {
-      await beginSignUp(email, pendingProfile, displayName);
-      return;
-    }
     setError("");
     setMessage("");
     setBusy(true);
     try {
-      const result = await signIn.emailCode.sendCode({
-        emailAddress: email.trim(),
-      });
-      if (result.error) throw result.error;
+      const normalizedEmail = email.trim();
+      if (mode === "signup") {
+        const created = await signUp.password({
+          emailAddress: normalizedEmail,
+          password,
+        });
+        if (created.error) {
+          if (signUp.isTransferable) {
+            throw new Error(
+              "An account already exists with this email. Choose Log in below.",
+            );
+          }
+          throw created.error;
+        }
+        const sent = await signUp.verifications.sendEmailCode();
+        if (sent.error) throw sent.error;
+        setPassword("");
+        setMessage(`Enter the 6-digit code sent to ${normalizedEmail}.`);
+      } else {
+        const passwordResult = await signIn.password({
+          emailAddress: normalizedEmail,
+          password,
+        });
+        if (passwordResult.error) throw passwordResult.error;
+
+        const requiresSecondFactor =
+          signIn.status === "needs_second_factor" ||
+          signIn.status === "needs_client_trust";
+        if (!requiresSecondFactor) {
+          throw new Error(
+            "Password was accepted, but email-code verification is not enabled as a second factor. Sign-in was not completed.",
+          );
+        }
+
+        const emailCodeFactor = signIn.supportedSecondFactors.find(
+          (factor) => factor.strategy === "email_code",
+        );
+        if (!emailCodeFactor) {
+          throw new Error(
+            "Email-code verification is not configured as a second factor for this account.",
+          );
+        }
+        const sent = await signIn.mfa.sendEmailCode();
+        if (sent.error) throw sent.error;
+        setPassword("");
+        setMessage(`Enter the 6-digit code sent to ${normalizedEmail}.`);
+      }
       setStep("code");
-      setMessage(`Enter the 6-digit code sent to ${email.trim()}.`);
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
-          : "We couldn't send a login code. Please check the email and try again.",
+          : "We couldn't continue. Check your details and try again.",
       );
     } finally {
       setBusy(false);
@@ -183,7 +200,7 @@ function LoginControl() {
           );
         }
       } else {
-        const result = await signIn.emailCode.verifyCode({ code });
+        const result = await signIn.mfa.verifyEmailCode({ code });
         if (result.error) throw result.error;
         if (signIn.status !== "complete") {
           throw new Error("This account needs another verification step.");
@@ -217,7 +234,7 @@ function LoginControl() {
       const result =
         mode === "signup"
           ? await signUp.verifications.sendEmailCode()
-          : await signIn.emailCode.sendCode({ emailAddress: email.trim() });
+          : await signIn.mfa.sendEmailCode();
       if (result.error) throw result.error;
       setMessage(`A new 6-digit code was sent to ${email.trim()}.`);
     } catch (cause) {
@@ -234,7 +251,8 @@ function LoginControl() {
   const changeEmail = () => {
     if (mode === "signup") void signUp.reset();
     else void signIn.reset();
-    setStep("email");
+    setStep("credentials");
+    setPassword("");
     setCode("");
     setMessage("");
     setError("");
@@ -288,22 +306,22 @@ function LoginControl() {
             </button>
             <span className="login-eyebrow">EDU CONNECT</span>
             <h2 id="login-title">
-              {step === "email"
+              {step === "credentials"
                 ? mode === "signup"
                   ? "Join the circle."
                   : "Welcome back."
                 : "Check your inbox."}
             </h2>
             <p className="login-description">
-              {step === "email"
+              {step === "credentials"
                 ? mode === "signup"
-                  ? "Create an account with your email. We'll send a code to verify it."
-                  : "Enter your email and we'll send you a one-time login code."
+                  ? "Create an account with your email and password. We'll send a code to verify it."
+                  : "Enter your email and password. We'll send a code to finish logging in."
                 : mode === "signup"
                   ? `Enter the 6-digit code to verify ${email.trim()} and create your account.`
                   : `We sent a 6-digit code to ${email.trim()}.`}
             </p>
-            {step === "email" ? (
+            {step === "credentials" ? (
               <form onSubmit={sendCode}>
                 {mode === "signup" && (
                   <>
@@ -336,21 +354,40 @@ function LoginControl() {
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@university.edu"
                 />
+                <label className="login-label" htmlFor="login-password">
+                  Password
+                </label>
+                <input
+                  id="login-password"
+                  className="login-input"
+                  type="password"
+                  autoComplete={
+                    mode === "signup" ? "new-password" : "current-password"
+                  }
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
                 {error && <p className="login-error" role="alert">{error}</p>}
                 <button className="login-submit" disabled={busy} type="submit">
                   {busy
                     ? mode === "signup"
                       ? "Creating account…"
-                      : "Sending…"
+                      : "Checking password…"
                     : mode === "signup"
                       ? "Create account"
-                      : "Send 6-digit code"}
+                      : "Continue to code"}
                 </button>
                 <button
                   className="login-back"
                   type="button"
                   onClick={() => {
+                    if (mode === "signup") void signUp.reset();
+                    else void signIn.reset();
                     setMode(mode === "signup" ? "signin" : "signup");
+                    setStep("credentials");
+                    setPassword("");
+                    setCode("");
                     setError("");
                     setMessage("");
                   }}
