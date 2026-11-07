@@ -19,3 +19,5 @@
 
 export * from "./directoryProfiles";
 export * from "./aiRequestSessions";
+export * from "./aiMatchRequests";
+export * from "./aiConnectionMessageRequests";

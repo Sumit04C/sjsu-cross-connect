@@ -8,7 +8,14 @@ import {
   RecommendStudentMatchesResponse,
 } from "@workspace/api-zod";
 import type { AiMatchResponse } from "@workspace/api-zod";
-import { db, directoryProfilesTable } from "@workspace/db";
+import {
+  aiConnectionMessageRequestsTable,
+  aiMatchRequestsTable,
+  db,
+  directoryProfilesTable,
+  type AiConnectionMessageHistoryOutput,
+  type AiMatchHistoryOutput,
+} from "@workspace/db";
 import { AI_REQUEST_LIMIT_MESSAGE, consumeAiRequestSlot } from "../lib/aiRateLimit";
 
 const router: IRouter = Router();
@@ -28,24 +35,79 @@ function createOpenAiClient(): OpenAI | null {
   return apiKey ? new OpenAI({ apiKey }) : null;
 }
 
-async function passRateLimit(
+type AiLimitDecision =
+  | { status: "allowed" }
+  | { status: "blocked"; retryAfterSeconds?: number }
+  | { status: "unavailable" };
+
+async function checkRateLimit(
   req: Parameters<typeof consumeAiRequestSlot>[0],
   res: Parameters<typeof consumeAiRequestSlot>[1],
-): Promise<boolean> {
+): Promise<AiLimitDecision> {
   try {
     const result = await consumeAiRequestSlot(req, res);
-    if (result.allowed) return true;
-
-    if (result.retryAfterSeconds) {
-      res.setHeader("Retry-After", String(result.retryAfterSeconds));
-    }
-    res.status(429).json({ error: AI_REQUEST_LIMIT_MESSAGE });
-    return false;
+    if (result.allowed) return { status: "allowed" };
+    return { status: "blocked", retryAfterSeconds: result.retryAfterSeconds };
   } catch (error) {
-    req.log.error({ err: error }, "Could not apply the AI session limit");
-    res.status(503).json({ error: "AI requests are temporarily unavailable." });
-    return false;
+    req.log.error(
+      { errorName: error instanceof Error ? error.name : "UnknownError" },
+      "Could not apply the AI session limit",
+    );
+    return { status: "unavailable" };
   }
+}
+
+async function beginMatchHistory(query: string): Promise<number> {
+  const [request] = await db
+    .insert(aiMatchRequestsTable)
+    .values({ input: { query } })
+    .returning({ id: aiMatchRequestsTable.id });
+  if (!request) throw new Error("AI match history could not be created.");
+  return request.id;
+}
+
+async function updateMatchHistory(
+  id: number,
+  values: {
+    status: "completed" | "failed" | "blocked";
+    aiOutput?: AiMatchHistoryOutput | null;
+    errorCode?: string | null;
+  },
+): Promise<void> {
+  const [updated] = await db
+    .update(aiMatchRequestsTable)
+    .set({ ...values, completedAt: new Date() })
+    .where(eq(aiMatchRequestsTable.id, id))
+    .returning({ id: aiMatchRequestsTable.id });
+  if (!updated) throw new Error("AI match history could not be updated.");
+}
+
+async function beginConnectionMessageHistory(
+  profileId: number,
+  context: string | null,
+): Promise<number> {
+  const [request] = await db
+    .insert(aiConnectionMessageRequestsTable)
+    .values({ input: { profileId, context } })
+    .returning({ id: aiConnectionMessageRequestsTable.id });
+  if (!request) throw new Error("AI message history could not be created.");
+  return request.id;
+}
+
+async function updateConnectionMessageHistory(
+  id: number,
+  values: {
+    status: "completed" | "failed" | "blocked";
+    aiOutput?: AiConnectionMessageHistoryOutput | null;
+    errorCode?: string | null;
+  },
+): Promise<void> {
+  const [updated] = await db
+    .update(aiConnectionMessageRequestsTable)
+    .set({ ...values, completedAt: new Date() })
+    .where(eq(aiConnectionMessageRequestsTable.id, id))
+    .returning({ id: aiConnectionMessageRequestsTable.id });
+  if (!updated) throw new Error("AI message history could not be updated.");
 }
 
 function parseMatches(
@@ -105,17 +167,80 @@ router.post("/ai/matches", async (req, res): Promise<void> => {
     return;
   }
 
+  let historyId: number;
+  try {
+    historyId = await beginMatchHistory(parsed.data.query.trim());
+  } catch (error) {
+    req.log.error(
+      { errorName: error instanceof Error ? error.name : "UnknownError" },
+      "Could not save an AI match request",
+    );
+    res.status(503).json({ error: "AI requests are temporarily unavailable." });
+    return;
+  }
+
   const openai = createOpenAiClient();
   if (!openai) {
+    try {
+      await updateMatchHistory(historyId, {
+        status: "failed",
+        errorCode: "service_not_configured",
+      });
+    } catch (error) {
+      req.log.error(
+        { errorName: error instanceof Error ? error.name : "UnknownError" },
+        "Could not update AI match request history",
+      );
+    }
     res.status(503).json({ error: "AI service is not configured." });
     return;
   }
-  if (!(await passRateLimit(req, res))) return;
 
+  const limit = await checkRateLimit(req, res);
+  if (limit.status === "blocked") {
+    try {
+      await updateMatchHistory(historyId, {
+        status: "blocked",
+        errorCode: "rate_limited",
+      });
+    } catch (error) {
+      req.log.error(
+        { errorName: error instanceof Error ? error.name : "UnknownError" },
+        "Could not mark the AI match request as rate limited",
+      );
+    }
+    if (limit.retryAfterSeconds) {
+      res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+    }
+    res.status(429).json({ error: AI_REQUEST_LIMIT_MESSAGE });
+    return;
+  }
+  if (limit.status === "unavailable") {
+    try {
+      await updateMatchHistory(historyId, {
+        status: "failed",
+        errorCode: "rate_limit_unavailable",
+      });
+    } catch (error) {
+      req.log.error(
+        { errorName: error instanceof Error ? error.name : "UnknownError" },
+        "Could not save the AI match request result",
+      );
+    }
+    res.status(503).json({ error: "AI requests are temporarily unavailable." });
+    return;
+  }
+
+  let rawModelOutput: string | null = null;
   try {
     const candidates = await getPublicProfiles();
     if (!candidates.length) {
-      res.json(RecommendStudentMatchesResponse.parse({ matches: [] }));
+      const result = RecommendStudentMatchesResponse.parse({ matches: [] });
+      await updateMatchHistory(historyId, {
+        status: "completed",
+        aiOutput: result,
+      });
+      res.json(result);
       return;
     }
 
@@ -139,12 +264,32 @@ router.post("/ai/matches", async (req, res): Promise<void> => {
       ],
     });
 
+    rawModelOutput = completion.choices[0]?.message?.content ?? null;
     const result = parseMatches(
-      completion.choices[0]?.message?.content ?? null,
+      rawModelOutput,
       candidates,
     );
-    res.json(RecommendStudentMatchesResponse.parse(result));
+    await updateMatchHistory(historyId, {
+      status: "completed",
+      aiOutput: result,
+    });
+    res.json(result);
   } catch (error) {
+    try {
+      await updateMatchHistory(historyId, {
+        status: "failed",
+        errorCode: "model_error",
+        aiOutput: rawModelOutput ? { raw: rawModelOutput } : null,
+      });
+    } catch (historyError) {
+      req.log.error(
+        {
+          errorName:
+            historyError instanceof Error ? historyError.name : "UnknownError",
+        },
+        "Could not update AI match request history",
+      );
+    }
     req.log.error(
       {
         errorName: error instanceof Error ? error.name : "UnknownError",
@@ -162,8 +307,35 @@ router.post("/ai/connection-messages", async (req, res): Promise<void> => {
     return;
   }
 
+  const context = parsed.data.context?.trim() || null;
+  let historyId: number;
+  try {
+    historyId = await beginConnectionMessageHistory(
+      parsed.data.profileId,
+      context,
+    );
+  } catch (error) {
+    req.log.error(
+      { errorName: error instanceof Error ? error.name : "UnknownError" },
+      "Could not save an AI message request",
+    );
+    res.status(503).json({ error: "AI requests are temporarily unavailable." });
+    return;
+  }
+
   const openai = createOpenAiClient();
   if (!openai) {
+    try {
+      await updateConnectionMessageHistory(historyId, {
+        status: "failed",
+        errorCode: "service_not_configured",
+      });
+    } catch (error) {
+      req.log.error(
+        { errorName: error instanceof Error ? error.name : "UnknownError" },
+        "Could not update AI message request history",
+      );
+    }
     res.status(503).json({ error: "AI service is not configured." });
     return;
   }
@@ -192,22 +364,84 @@ router.post("/ai/connection-messages", async (req, res): Promise<void> => {
       .where(eq(directoryProfilesTable.id, parsed.data.profileId))
       .limit(1);
   } catch (error) {
-    req.log.error({ err: error }, "Could not load a profile for AI message drafting");
+    try {
+      await updateConnectionMessageHistory(historyId, {
+        status: "failed",
+        errorCode: "profile_lookup_failed",
+      });
+    } catch (historyError) {
+      req.log.error(
+        {
+          errorName:
+            historyError instanceof Error ? historyError.name : "UnknownError",
+        },
+        "Could not update AI message request history",
+      );
+    }
+    req.log.error(
+      { errorName: error instanceof Error ? error.name : "UnknownError" },
+      "Could not load a profile for AI message drafting",
+    );
     res.status(503).json({ error: "AI requests are temporarily unavailable." });
     return;
   }
 
   if (!student) {
+    try {
+      await updateConnectionMessageHistory(historyId, {
+        status: "failed",
+        errorCode: "profile_not_found",
+      });
+    } catch (error) {
+      req.log.error(
+        { errorName: error instanceof Error ? error.name : "UnknownError" },
+        "Could not update AI message request history",
+      );
+    }
     res.status(404).json({ error: "That student profile could not be found." });
     return;
   }
-  if (!(await passRateLimit(req, res))) return;
 
-  const context = parsed.data.context?.trim();
+  const limit = await checkRateLimit(req, res);
+  if (limit.status === "blocked") {
+    try {
+      await updateConnectionMessageHistory(historyId, {
+        status: "blocked",
+        errorCode: "rate_limited",
+      });
+    } catch (error) {
+      req.log.error(
+        { errorName: error instanceof Error ? error.name : "UnknownError" },
+        "Could not mark the AI message request as rate limited",
+      );
+    }
+    if (limit.retryAfterSeconds) {
+      res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+    }
+    res.status(429).json({ error: AI_REQUEST_LIMIT_MESSAGE });
+    return;
+  }
+  if (limit.status === "unavailable") {
+    try {
+      await updateConnectionMessageHistory(historyId, {
+        status: "failed",
+        errorCode: "rate_limit_unavailable",
+      });
+    } catch (error) {
+      req.log.error(
+        { errorName: error instanceof Error ? error.name : "UnknownError" },
+        "Could not save the AI message request result",
+      );
+    }
+    res.status(503).json({ error: "AI requests are temporarily unavailable." });
+    return;
+  }
+
   const studentName = [student.firstName, student.middleName, student.lastName]
     .filter(Boolean)
     .join(" ");
 
+  let rawModelOutput: string | null = null;
   try {
     const completion = await openai.chat.completions.create({
       model: "gpt-5-mini",
@@ -233,10 +467,33 @@ router.post("/ai/connection-messages", async (req, res): Promise<void> => {
       ],
     });
 
-    const message = completion.choices[0]?.message?.content?.trim();
+    rawModelOutput = completion.choices[0]?.message?.content ?? null;
+    const message = rawModelOutput?.trim();
     if (!message) throw new Error("The model returned an empty message.");
-    res.json(DraftConnectionMessageResponse.parse({ message: message.slice(0, 1500) }));
+    const result = DraftConnectionMessageResponse.parse({
+      message: message.slice(0, 1500),
+    });
+    await updateConnectionMessageHistory(historyId, {
+      status: "completed",
+      aiOutput: result,
+    });
+    res.json(result);
   } catch (error) {
+    try {
+      await updateConnectionMessageHistory(historyId, {
+        status: "failed",
+        errorCode: "model_error",
+        aiOutput: rawModelOutput ? { raw: rawModelOutput } : null,
+      });
+    } catch (historyError) {
+      req.log.error(
+        {
+          errorName:
+            historyError instanceof Error ? historyError.name : "UnknownError",
+        },
+        "Could not update AI message request history",
+      );
+    }
     req.log.error(
       {
         errorName: error instanceof Error ? error.name : "UnknownError",

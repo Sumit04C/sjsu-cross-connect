@@ -61,6 +61,7 @@ h1 em { color: var(--forest); font-weight: 400; }
 .guide-intro-wrap { max-width: 390px; justify-self: end; margin-bottom: 3px; }
 .guide-intro { margin: 0; color: #586b63; font-size: 14px; line-height: 1.75; }
 .ai-privacy-note { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.retention-note { display: block; margin-top: 7px; color: #41564b; font-size: 14px; font-weight: 700; line-height: 1.5; }
 .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
 .guide-panel { min-width: 0; padding: 25px clamp(20px, 3vw, 34px) 28px; border: 1px solid var(--rule); background: var(--white); }
 .match-panel { border-top: 3px solid var(--forest); }
