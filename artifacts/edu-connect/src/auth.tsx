@@ -32,6 +32,7 @@ function LoginControl() {
   const { signUp } = useSignUp();
   const [isOpen, setIsOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -45,6 +46,7 @@ function LoginControl() {
   const close = () => {
     setIsOpen(false);
     setEmail("");
+    setDisplayName("");
     setCode("");
     setStep("email");
     setMode("signin");
@@ -54,9 +56,19 @@ function LoginControl() {
   };
 
   const beginSignUp = useCallback(
-    async (emailAddress: string, profile: DirectoryProfile | null = null) => {
+    async (
+      emailAddress: string,
+      profile: DirectoryProfile | null = null,
+      fullName = "",
+    ) => {
       const normalizedEmail = emailAddress.trim();
+      const [firstName = "", ...lastNameParts] = fullName
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      const lastName = lastNameParts.join(" ");
       setEmail(normalizedEmail);
+      setDisplayName(fullName);
       setMode("signup");
       setPendingProfile(profile);
       setIsOpen(true);
@@ -64,7 +76,11 @@ function LoginControl() {
       setMessage("");
       setBusy(true);
       try {
-        const created = await signUp.create({ emailAddress: normalizedEmail });
+        const created = await signUp.create({
+          emailAddress: normalizedEmail,
+          ...(firstName ? { firstName } : {}),
+          ...(lastName ? { lastName } : {}),
+        });
         if (created.error) {
           if (signUp.isTransferable) {
             throw new Error(
@@ -96,7 +112,7 @@ function LoginControl() {
       const detail = (event as CustomEvent<DirectoryProfile & { email: string }>)
         .detail;
       if (detail?.email) {
-        void beginSignUp(detail.email, detail);
+        void beginSignUp(detail.email, detail, detail.name);
       }
     };
 
@@ -108,7 +124,7 @@ function LoginControl() {
   const sendCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (mode === "signup") {
-      await beginSignUp(email);
+      await beginSignUp(email, pendingProfile, displayName);
       return;
     }
     setError("");
@@ -141,8 +157,33 @@ function LoginControl() {
         const result = await signUp.verifications.verifyEmailCode({ code });
         if (result.error) throw result.error;
         if (signUp.status !== "complete") {
+          const missingFields = signUp.missingFields;
+          const [firstName = "", ...lastNameParts] = displayName
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
+          const lastName = lastNameParts.join(" ");
+          const nameUpdates = {
+            ...(missingFields.includes("first_name") && firstName
+              ? { firstName }
+              : {}),
+            ...(missingFields.includes("last_name") && lastName
+              ? { lastName }
+              : {}),
+          };
+          if (Object.keys(nameUpdates).length > 0) {
+            const updated = await signUp.update(nameUpdates);
+            if (updated.error) throw updated.error;
+          }
+        }
+        if (signUp.status !== "complete") {
+          const missing = signUp.missingFields.map((field) =>
+            field.replaceAll("_", " "),
+          );
           throw new Error(
-            "This account needs more information before it can be created.",
+            missing.length
+              ? `This account still needs: ${missing.join(", ")}.`
+              : "This account needs more information before it can be created.",
           );
         }
         const finalized = await signUp.finalize();
@@ -277,6 +318,23 @@ function LoginControl() {
             </p>
             {step === "email" ? (
               <form onSubmit={sendCode}>
+                {mode === "signup" && (
+                  <>
+                    <label className="login-label" htmlFor="signup-name">
+                      Your name
+                    </label>
+                    <input
+                      id="signup-name"
+                      className="login-input"
+                      type="text"
+                      autoComplete="name"
+                      required
+                      value={displayName}
+                      onChange={(event) => setDisplayName(event.target.value)}
+                      placeholder="e.g. Sam Rivera"
+                    />
+                  </>
+                )}
                 <label className="login-label" htmlFor="login-email">
                   Email address
                 </label>
