@@ -130,6 +130,69 @@ textarea.control { height: 72px; resize: vertical; padding: 10px 13px; }
 .footer-mark { color: var(--forest); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
+#profile-settings-back { display: none; }
+body.profile-settings-mode #main,
+body.profile-settings-mode .footer { display: none; }
+body.profile-settings-mode .masthead-actions .top-note { display: none; }
+body.profile-settings-mode .join-section {
+  min-height: calc(100vh - 74px);
+  padding: 44px 0 72px;
+  overflow: visible;
+  background: var(--paper);
+  color: var(--ink);
+}
+body.profile-settings-mode .join-section::after { display: none; }
+body.profile-settings-mode .join-inner {
+  display: block;
+  width: min(920px, calc(100% - 56px));
+}
+body.profile-settings-mode .join-intro .eyebrow,
+body.profile-settings-mode .join-intro .privacy { display: none; }
+body.profile-settings-mode #profile-settings-back {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--forest);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+body.profile-settings-mode .join-intro h2 {
+  max-width: none;
+  color: var(--ink);
+  font-size: clamp(38px, 5vw, 56px);
+}
+body.profile-settings-mode .join-intro #join-description {
+  max-width: none;
+  margin: 12px 0 26px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+body.profile-settings-mode #join-form {
+  padding: clamp(20px, 4vw, 40px);
+  border: 1px solid var(--rule);
+  background: var(--white);
+  color: var(--ink);
+}
+body.profile-settings-mode .join-section .field label { color: var(--muted); }
+body.profile-settings-mode .join-section .control {
+  background: var(--white);
+  border-color: var(--rule);
+  color: var(--ink);
+}
+body.profile-settings-mode .join-section .control::placeholder { color: #87918b; }
+body.profile-settings-mode .join-section .hint { color: var(--muted); }
+body.profile-settings-mode .join-section .form-status { color: var(--forest); }
+body.profile-settings-mode .join-section input[type="file"]::file-selector-button {
+  background: var(--forest);
+  color: var(--white);
+}
+
 @media (max-width: 760px) {
   .shell { width: min(100% - 36px, 600px); }
   .top-note { font-size: 8px; }
@@ -149,6 +212,8 @@ textarea.control { height: 72px; resize: vertical; padding: 10px 13px; }
   .join-intro h2 { max-width: 420px; }
   .join-intro p { max-width: 440px; }
   .privacy { margin-top: 22px; max-width: 440px; }
+  body.profile-settings-mode .join-section { min-height: calc(100vh - 64px); padding: 30px 0 48px; }
+  body.profile-settings-mode .join-inner { width: min(100% - 36px, 600px); }
 }
 @media (max-width: 430px) {
   .shell { width: calc(100% - 28px); }
@@ -159,6 +224,7 @@ textarea.control { height: 72px; resize: vertical; padding: 10px 13px; }
   .field.full { grid-column: auto; }
   .form-bottom { align-items: flex-start; flex-direction: column; }
   .footer { align-items: flex-start; flex-direction: column; gap: 7px; }
+  body.profile-settings-mode .join-inner { width: calc(100% - 28px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }

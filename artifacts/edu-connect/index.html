@@ -60,12 +60,13 @@
         </div>
       </section>
     </main>
-    <section class="join-section" aria-labelledby="join-title">
+    <section class="join-section" id="join-section" aria-labelledby="join-title">
       <div class="shell join-inner">
         <div class="join-intro">
           <p class="eyebrow">02 / Add your perspective</p>
-          <h2 id="join-title">Make room for one more question.</h2>
-          <p>Meet SJSU students across colleges and fields of study.</p>
+          <button class="settings-back-button" id="profile-settings-back" type="button" data-testid="button-back-to-directory">← Back to directory</button>
+          <h2 id="join-title" tabindex="-1">Make room for one more question.</h2>
+          <p id="join-description">Meet SJSU students across colleges and fields of study.</p>
           <div class="privacy" data-testid="text-profile-privacy"><strong>Your email and resume stay private.</strong> The directory shows your name, college, major, and any external links you choose to add.</div>
         </div>
         <form id="join-form" novalidate>

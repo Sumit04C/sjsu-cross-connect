@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   ClerkProvider,
@@ -47,6 +53,8 @@ function LoginControl() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
 
   const close = () => {
     setIsOpen(false);
@@ -98,6 +106,32 @@ function LoginControl() {
     return () =>
       window.removeEventListener("edu-connect:begin-signup", handleDirectorySignup);
   }, [beginSignUp, isSignedIn]);
+
+  useEffect(() => {
+    if (!isSignedIn) {
+      setIsAccountMenuOpen(false);
+      return;
+    }
+    if (!isAccountMenuOpen) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !accountMenuRef.current?.contains(event.target)
+      ) {
+        setIsAccountMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsAccountMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isAccountMenuOpen, isSignedIn]);
 
   const sendCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -407,31 +441,51 @@ function LoginControl() {
   return (
     <>
       {isSignedIn ? (
-        <div className="signed-in-actions">
+        <div className="account-menu" ref={accountMenuRef}>
           <button
-            className="login-trigger profile-edit-trigger"
+            className="login-trigger account-menu-trigger"
             type="button"
-            data-testid="button-edit-profile"
-            onClick={() => {
-              window.dispatchEvent(
-                new CustomEvent("edu-connect:edit-profile", {
-                  detail: {
-                    email: user?.primaryEmailAddress?.emailAddress ?? "",
-                  },
-                }),
-              );
-            }}
+            data-testid="button-account-menu"
+            aria-haspopup="menu"
+            aria-expanded={isAccountMenuOpen}
+            onClick={() => setIsAccountMenuOpen((open) => !open)}
           >
-            Edit profile
+            Account <span aria-hidden="true">⌄</span>
           </button>
-          <button
-            className="login-trigger"
-            type="button"
-            onClick={() => clerk.signOut()}
-            aria-label={`Log out${user?.primaryEmailAddress?.emailAddress ? ` ${user.primaryEmailAddress.emailAddress}` : ""}`}
-          >
-            Log out
-          </button>
+          {isAccountMenuOpen && (
+            <div className="account-menu-list" role="menu">
+              <button
+                className="account-menu-item"
+                type="button"
+                role="menuitem"
+                data-testid="button-edit-profile"
+                onClick={() => {
+                  setIsAccountMenuOpen(false);
+                  window.dispatchEvent(
+                    new CustomEvent("edu-connect:edit-profile", {
+                      detail: {
+                        email: user?.primaryEmailAddress?.emailAddress ?? "",
+                      },
+                    }),
+                  );
+                }}
+              >
+                Edit profile
+              </button>
+              <button
+                className="account-menu-item"
+                type="button"
+                role="menuitem"
+                data-testid="button-log-out"
+                onClick={() => {
+                  setIsAccountMenuOpen(false);
+                  void clerk.signOut();
+                }}
+              >
+                Log out
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <button

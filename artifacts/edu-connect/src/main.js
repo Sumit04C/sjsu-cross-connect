@@ -16,8 +16,13 @@ const status = document.querySelector('#form-status');
 const emailInput = document.querySelector('#email');
 const submitButton = document.querySelector('#profile-submit');
 const resumeHint = document.querySelector('#resume-hint');
+const joinTitle = document.querySelector('#join-title');
+const joinDescription = document.querySelector('#join-description');
 const defaultResumeHint = 'PDF or DOCX, up to 10 MB. Your resume is private.';
+const defaultJoinTitle = 'Make room for one more question.';
+const defaultJoinDescription = 'Meet SJSU students across colleges and fields of study.';
 let editingProfile = false;
+let hasExistingProfile = false;
 
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -88,24 +93,47 @@ function setProfileFormMode(isEditing) {
   if (!isEditing) resumeHint.textContent = defaultResumeHint;
 }
 
+function showProfileSettingsPage() {
+  document.body.classList.add('profile-settings-mode');
+  joinTitle.textContent = 'Profile settings';
+  joinDescription.textContent = 'Manage the information shown in the student directory.';
+  window.scrollTo(0, 0);
+  joinTitle.focus({ preventScroll: true });
+}
+
+function showDirectoryPage() {
+  document.body.classList.remove('profile-settings-mode');
+  joinTitle.textContent = defaultJoinTitle;
+  joinDescription.textContent = defaultJoinDescription;
+  form.reset();
+  setProfileFormMode(false);
+  status.textContent = '';
+  hasExistingProfile = false;
+  window.scrollTo(0, 0);
+}
+
+document.querySelector('#profile-settings-back').addEventListener('click', showDirectoryPage);
+
 window.addEventListener('edu-connect:edit-profile', async (event) => {
   const email = String(event.detail?.email || '').trim();
+  hasExistingProfile = false;
+  form.reset();
+  setProfileFormMode(true);
+  showProfileSettingsPage();
   status.textContent = 'Loading your profile…';
-  document.querySelector('#join-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
   try {
     let profile;
     try {
       profile = await getMyDirectoryProfile();
     } catch (error) {
       if (error?.status !== 404) throw error;
-      form.reset();
       emailInput.value = email;
-      setProfileFormMode(true);
       resumeHint.textContent = defaultResumeHint;
       status.textContent = 'You do not have a directory profile yet. Complete the form to create one.';
       return;
     }
 
+    hasExistingProfile = true;
     form.elements.firstName.value = profile.firstName || '';
     form.elements.middleName.value = profile.middleName || '';
     form.elements.lastName.value = profile.lastName || '';
@@ -122,7 +150,6 @@ window.addEventListener('edu-connect:edit-profile', async (event) => {
       : defaultResumeHint;
     status.textContent = 'Your profile is loaded. Make changes and save when you are ready.';
   } catch (error) {
-    setProfileFormMode(false);
     status.textContent = error instanceof Error
       ? error.message
       : 'Could not load your profile. Please try again.';
@@ -242,24 +269,33 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
   const profile = event.detail;
   if (!profile || typeof profile.firstName !== 'string') return;
   const wasEditing = editingProfile;
+  const profileAlreadyExisted = hasExistingProfile;
   try {
     const savedProfile = await saveProfile(profile);
     const existingIndex = profiles.findIndex((item) => item.id === savedProfile.id);
     if (existingIndex >= 0) profiles[existingIndex] = savedProfile;
     else profiles.unshift(savedProfile);
-    form.reset();
     search.value = '';
     collegeFilter.value = '';
     profilesLoadFailed = false;
     render();
-    form.reset();
-    setProfileFormMode(false);
-    status.textContent = wasEditing
-      ? 'Your profile has been updated.'
-      : profile.resumeFile
-      ? 'Your profile is saved. Your resume is stored privately.'
-      : 'Your profile is saved and now appears in the directory.';
-    document.querySelector('#directory-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (wasEditing) {
+      hasExistingProfile = true;
+      form.elements.resume.value = '';
+      if (profile.resumeFile) {
+        resumeHint.textContent = `Currently attached: ${profile.resumeFile.name}. Choose a PDF or DOCX to replace it, or leave empty to keep it.`;
+      }
+      status.textContent = profileAlreadyExisted
+        ? 'Your profile has been updated.'
+        : 'Your profile has been created.';
+    } else {
+      form.reset();
+      setProfileFormMode(false);
+      status.textContent = profile.resumeFile
+        ? 'Your profile is saved. Your resume is stored privately.'
+        : 'Your profile is saved and now appears in the directory.';
+      document.querySelector('#directory-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     status.setAttribute('tabindex', '-1');
     status.focus({ preventScroll: true });
   } catch (error) {
