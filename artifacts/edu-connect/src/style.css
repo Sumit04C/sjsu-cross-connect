@@ -47,6 +47,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brand-name { font-size: clamp(16px, 1.25vw, 18px); font-weight: 700; letter-spacing: -.035em; }
 .brand-sub { display: block; color: var(--muted); font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-top: -2px; }
 .top-note { font: 10px var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.prototype-notice {
+  margin: 14px auto 0;
+  padding: 11px 14px;
+  border: 1px solid #ded9bc;
+  border-left: 3px solid var(--coral);
+  background: #f2efdf;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .hero {
   padding: 72px 0 61px;
 }
