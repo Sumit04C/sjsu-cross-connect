@@ -90,9 +90,6 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr { transition: background .18s ease; }
 tbody tr:hover { background: #f7f7f0; }
 .person { display: flex; gap: 11px; align-items: center; min-width: 190px; }
-.initials { flex: 0 0 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--soft-green); color: var(--forest); font: 11px var(--mono); }
-tr:nth-child(3n + 2) .initials { background: #f4e6dc; color: #9c523e; }
-tr:nth-child(3n) .initials { background: #e8e5d4; color: #75643a; }
 .person-name { font-weight: 600; color: var(--ink); font-size: 12px; }
 .institution { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
 .profile-links { display: flex; flex-wrap: wrap; gap: 6px 12px; }

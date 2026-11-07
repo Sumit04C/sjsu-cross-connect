@@ -40,7 +40,6 @@ function render() {
 
   tableBody.innerHTML = visible.map((person) => {
     const name = [person.firstName, person.middleName, person.lastName].filter(Boolean).join(' ');
-    const initials = [person.firstName, person.lastName].map((part) => part[0]).join('').toUpperCase();
     const links = (Array.isArray(person.externalLinks) ? person.externalLinks : [])
       .map((link) => {
         try {
@@ -54,7 +53,7 @@ function render() {
       })
       .filter(Boolean);
     return `<tr>
-      <td><div class="person"><span class="initials" aria-hidden="true">${escapeHTML(initials)}</span><span class="person-name">${escapeHTML(name)}</span></div></td>
+      <td><div class="person"><span class="person-name">${escapeHTML(name)}</span></div></td>
       <td>${escapeHTML(person.college)}</td>
       <td class="study">${escapeHTML(person.major)}</td>
       <td><div class="profile-links">${links.length ? links.join('') : '<span class="muted-value">—</span>'}</div></td>
