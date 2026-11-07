@@ -458,6 +458,24 @@ function LoginControl() {
                 className="account-menu-item"
                 type="button"
                 role="menuitem"
+                data-testid="button-create-profile"
+                onClick={() => {
+                  setIsAccountMenuOpen(false);
+                  window.dispatchEvent(
+                    new CustomEvent("edu-connect:create-profile", {
+                      detail: {
+                        email: user?.primaryEmailAddress?.emailAddress ?? "",
+                      },
+                    }),
+                  );
+                }}
+              >
+                Create profile
+              </button>
+              <button
+                className="account-menu-item"
+                type="button"
+                role="menuitem"
                 data-testid="button-edit-profile"
                 onClick={() => {
                   setIsAccountMenuOpen(false);

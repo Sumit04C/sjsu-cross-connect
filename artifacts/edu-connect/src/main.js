@@ -18,10 +18,12 @@ const submitButton = document.querySelector('#profile-submit');
 const resumeHint = document.querySelector('#resume-hint');
 const joinTitle = document.querySelector('#join-title');
 const joinDescription = document.querySelector('#join-description');
+const settingsMessage = document.querySelector('#profile-settings-message');
 const defaultResumeHint = 'PDF or DOCX, up to 10 MB. Your resume is private.';
 const defaultJoinTitle = 'Make room for one more question.';
 const defaultJoinDescription = 'Meet SJSU students across colleges and fields of study.';
 let editingProfile = false;
+let creatingProfile = false;
 let hasExistingProfile = false;
 
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
@@ -84,28 +86,40 @@ document.querySelector('#clear-filters').addEventListener('click', () => {
   search.focus();
 });
 
-function setProfileFormMode(isEditing) {
+function setProfileFormMode(isEditing, isCreating = false) {
   editingProfile = isEditing;
-  emailInput.readOnly = isEditing;
+  creatingProfile = isCreating;
+  emailInput.readOnly = isEditing || isCreating;
   submitButton.innerHTML = isEditing
     ? 'Save profile'
-    : 'Continue to account setup <span aria-hidden="true">→</span>';
-  if (!isEditing) resumeHint.textContent = defaultResumeHint;
+    : isCreating
+      ? 'Create profile'
+      : 'Continue to account setup <span aria-hidden="true">→</span>';
+  if (!isEditing && !isCreating) resumeHint.textContent = defaultResumeHint;
 }
 
-function showProfileSettingsPage() {
+function showProfileSettingsPage(
+  title = 'Profile settings',
+  description = 'Manage the information shown in the student directory.',
+  isCreatingProfile = false
+) {
   document.body.classList.add('profile-settings-mode');
-  joinTitle.textContent = 'Profile settings';
-  joinDescription.textContent = 'Manage the information shown in the student directory.';
+  document.body.classList.toggle('create-profile-mode', isCreatingProfile);
+  joinTitle.textContent = title;
+  joinDescription.textContent = description;
   window.scrollTo(0, 0);
   joinTitle.focus({ preventScroll: true });
 }
 
 function showDirectoryPage() {
   document.body.classList.remove('profile-settings-mode');
+  document.body.classList.remove('create-profile-mode');
   joinTitle.textContent = defaultJoinTitle;
   joinDescription.textContent = defaultJoinDescription;
   form.reset();
+  form.hidden = false;
+  settingsMessage.hidden = true;
+  settingsMessage.textContent = '';
   setProfileFormMode(false);
   status.textContent = '';
   hasExistingProfile = false;
@@ -118,6 +132,8 @@ window.addEventListener('edu-connect:edit-profile', async (event) => {
   const email = String(event.detail?.email || '').trim();
   hasExistingProfile = false;
   form.reset();
+  form.hidden = false;
+  settingsMessage.hidden = true;
   setProfileFormMode(true);
   showProfileSettingsPage();
   status.textContent = 'Loading your profile…';
@@ -128,8 +144,10 @@ window.addEventListener('edu-connect:edit-profile', async (event) => {
     } catch (error) {
       if (error?.status !== 404) throw error;
       emailInput.value = email;
-      resumeHint.textContent = defaultResumeHint;
-      status.textContent = 'You do not have a directory profile yet. Complete the form to create one.';
+      setProfileFormMode(false, true);
+      showProfileSettingsPage('Create your profile', 'Add the details you want shown in the student directory.', true);
+      settingsMessage.textContent = 'You do not have a directory profile yet. Complete the form to create one.';
+      settingsMessage.hidden = false;
       return;
     }
 
@@ -153,6 +171,54 @@ window.addEventListener('edu-connect:edit-profile', async (event) => {
     status.textContent = error instanceof Error
       ? error.message
       : 'Could not load your profile. Please try again.';
+  }
+});
+
+window.addEventListener('edu-connect:create-profile', async (event) => {
+  const email = String(event.detail?.email || '').trim();
+  hasExistingProfile = false;
+  form.reset();
+  form.hidden = true;
+  setProfileFormMode(false, true);
+  settingsMessage.textContent = 'Checking whether you already have a profile…';
+  settingsMessage.hidden = false;
+  showProfileSettingsPage('Create your profile', 'Add the details you want shown in the student directory.', true);
+
+  try {
+    let profile;
+    try {
+      profile = await getMyDirectoryProfile();
+    } catch (error) {
+      if (error?.status !== 404) throw error;
+      emailInput.value = email;
+      form.hidden = false;
+      setProfileFormMode(false, true);
+      settingsMessage.textContent = 'Complete the fields below to create your directory profile.';
+      return;
+    }
+
+    hasExistingProfile = true;
+    showProfileSettingsPage();
+    form.hidden = false;
+    form.elements.firstName.value = profile.firstName || '';
+    form.elements.middleName.value = profile.middleName || '';
+    form.elements.lastName.value = profile.lastName || '';
+    emailInput.value = profile.email || email;
+    form.elements.college.value = profile.college || '';
+    form.elements.major.value = profile.major || '';
+    ['externalLink1', 'externalLink2', 'externalLink3'].forEach((name, index) => {
+      form.elements[name].value = profile.externalLinks?.[index] || '';
+    });
+    form.elements.resume.value = '';
+    setProfileFormMode(true);
+    resumeHint.textContent = profile.resumeFileName
+      ? `Currently attached: ${profile.resumeFileName}. Choose a PDF or DOCX to replace it, or leave empty to keep it.`
+      : defaultResumeHint;
+    settingsMessage.textContent = 'You already have a profile. You can edit it here.';
+  } catch (error) {
+    settingsMessage.textContent = error instanceof Error
+      ? error.message
+      : 'Could not check your profile. Please try again.';
   }
 });
 
@@ -269,6 +335,7 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
   const profile = event.detail;
   if (!profile || typeof profile.firstName !== 'string') return;
   const wasEditing = editingProfile;
+  const wasCreating = creatingProfile;
   const profileAlreadyExisted = hasExistingProfile;
   try {
     const savedProfile = await saveProfile(profile);
@@ -279,17 +346,24 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
     collegeFilter.value = '';
     profilesLoadFailed = false;
     render();
-    if (wasEditing) {
+    if (wasEditing || wasCreating) {
       hasExistingProfile = true;
+      form.hidden = false;
+      if (wasCreating) showProfileSettingsPage();
       form.elements.resume.value = '';
       if (profile.resumeFile) {
         resumeHint.textContent = `Currently attached: ${profile.resumeFile.name}. Choose a PDF or DOCX to replace it, or leave empty to keep it.`;
       }
+      setProfileFormMode(true);
+      settingsMessage.hidden = true;
+      settingsMessage.textContent = '';
       status.textContent = profileAlreadyExisted
         ? 'Your profile has been updated.'
         : 'Your profile has been created.';
     } else {
       form.reset();
+      form.hidden = false;
+      settingsMessage.hidden = true;
       setProfileFormMode(false);
       status.textContent = profile.resumeFile
         ? 'Your profile is saved. Your resume is stored privately.'
