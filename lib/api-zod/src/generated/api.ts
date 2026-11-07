@@ -21,6 +21,10 @@ export const HealthCheckResponse = zod.object({
  * Returns names, college, major, and external links. Email and resume details are private.
  * @summary List public directory profiles
  */
+export const listDirectoryProfilesResponseInterestsItemMax = 80;
+
+export const listDirectoryProfilesResponseInterestsMax = 5;
+
 export const listDirectoryProfilesResponseExternalLinksMax = 3;
 
 
@@ -32,6 +36,7 @@ export const ListDirectoryProfilesResponseItem = zod.object({
   "lastName": zod.string(),
   "college": zod.string(),
   "major": zod.string(),
+  "interests": zod.array(zod.string().max(listDirectoryProfilesResponseInterestsItemMax)).max(listDirectoryProfilesResponseInterestsMax),
   "externalLinks": zod.array(zod.string().url()).max(listDirectoryProfilesResponseExternalLinksMax)
 })
 export const ListDirectoryProfilesResponse = zod.array(ListDirectoryProfilesResponseItem)
@@ -41,6 +46,10 @@ export const ListDirectoryProfilesResponse = zod.array(ListDirectoryProfilesResp
  * Returns the signed-in user's own profile, including their private email and resume filename.
  * @summary Get the signed-in user's private profile
  */
+export const getMyDirectoryProfileResponseInterestsItemMax = 80;
+
+export const getMyDirectoryProfileResponseInterestsMax = 5;
+
 export const getMyDirectoryProfileResponseExternalLinksMax = 3;
 
 
@@ -53,6 +62,7 @@ export const GetMyDirectoryProfileResponse = zod.object({
   "email": zod.string().email(),
   "college": zod.string(),
   "major": zod.string(),
+  "interests": zod.array(zod.string().max(getMyDirectoryProfileResponseInterestsItemMax)).max(getMyDirectoryProfileResponseInterestsMax),
   "externalLinks": zod.array(zod.string().url()).max(getMyDirectoryProfileResponseExternalLinksMax),
   "resumeFileName": zod.string().nullable()
 })
@@ -72,6 +82,11 @@ export const saveMyDirectoryProfileBodyCollegeMax = 255;
 
 export const saveMyDirectoryProfileBodyMajorMax = 255;
 
+export const saveMyDirectoryProfileBodyInterestsItemMax = 80;
+
+export const saveMyDirectoryProfileBodyInterestsMin = 3;
+export const saveMyDirectoryProfileBodyInterestsMax = 5;
+
 export const saveMyDirectoryProfileBodyExternalLinksMax = 3;
 
 export const saveMyDirectoryProfileBodyResumeObjectPathMax = 1024;
@@ -86,10 +101,15 @@ export const SaveMyDirectoryProfileBody = zod.object({
   "lastName": zod.string().min(1).max(saveMyDirectoryProfileBodyLastNameMax),
   "college": zod.string().min(1).max(saveMyDirectoryProfileBodyCollegeMax),
   "major": zod.string().min(1).max(saveMyDirectoryProfileBodyMajorMax),
+  "interests": zod.array(zod.string().min(1).max(saveMyDirectoryProfileBodyInterestsItemMax)).min(saveMyDirectoryProfileBodyInterestsMin).max(saveMyDirectoryProfileBodyInterestsMax),
   "externalLinks": zod.array(zod.string().url()).max(saveMyDirectoryProfileBodyExternalLinksMax).optional(),
   "resumeObjectPath": zod.string().max(saveMyDirectoryProfileBodyResumeObjectPathMax).optional(),
   "resumeFileName": zod.string().max(saveMyDirectoryProfileBodyResumeFileNameMax).optional()
 })
+
+export const saveMyDirectoryProfileResponseInterestsItemMax = 80;
+
+export const saveMyDirectoryProfileResponseInterestsMax = 5;
 
 export const saveMyDirectoryProfileResponseExternalLinksMax = 3;
 
@@ -102,6 +122,7 @@ export const SaveMyDirectoryProfileResponse = zod.object({
   "lastName": zod.string(),
   "college": zod.string(),
   "major": zod.string(),
+  "interests": zod.array(zod.string().max(saveMyDirectoryProfileResponseInterestsItemMax)).max(saveMyDirectoryProfileResponseInterestsMax),
   "externalLinks": zod.array(zod.string().url()).max(saveMyDirectoryProfileResponseExternalLinksMax)
 })
 

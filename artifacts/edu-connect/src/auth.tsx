@@ -29,6 +29,7 @@ type DirectoryProfile = {
   email: string;
   college: string;
   major: string;
+  interests: string[];
   externalLinks: string[];
   resumeFile: File | null;
 };

@@ -41,15 +41,35 @@
           <span id="result-count" class="count" aria-live="polite"></span>
         </div>
         <div class="filters" role="search" aria-label="Filter directory">
-          <div class="field-control"><label for="search">Search the circle</label><input class="control" id="search" type="search" placeholder="Name, college, or major" autocomplete="off"></div>
-          <div class="field-control"><label for="college-filter">College</label><select class="control" id="college-filter"><option value="">Every college</option></select></div>
+          <div class="field-control"><label for="search">Search the circle</label><input class="control" id="search" type="search" placeholder="Name, college, major, or interest" autocomplete="off"></div>
+          <div class="field-control filter-field">
+            <span class="filter-field-label">College</span>
+            <details class="filter-dropdown" id="college-filter">
+              <summary><span class="sr-only">College filter: </span><span class="filter-summary" id="college-filter-summary">All colleges</span></summary>
+              <div class="filter-menu"><input class="control filter-search" id="college-filter-search" type="search" aria-label="Search colleges" placeholder="Search colleges"><div class="filter-options" id="college-filter-options" role="group" aria-label="College options"></div></div>
+            </details>
+          </div>
+          <div class="field-control filter-field">
+            <span class="filter-field-label">Major</span>
+            <details class="filter-dropdown" id="major-filter">
+              <summary><span class="sr-only">Major filter: </span><span class="filter-summary" id="major-filter-summary">All majors</span></summary>
+              <div class="filter-menu"><input class="control filter-search" id="major-filter-search" type="search" aria-label="Search majors" placeholder="Search majors"><div class="filter-options" id="major-filter-options" role="group" aria-label="Major options"></div></div>
+            </details>
+          </div>
+          <div class="field-control filter-field">
+            <span class="filter-field-label">Interest</span>
+            <details class="filter-dropdown" id="interest-filter">
+              <summary><span class="sr-only">Interest filter: </span><span class="filter-summary" id="interest-filter-summary">Any interest</span></summary>
+              <div class="filter-menu"><input class="control filter-search" id="interest-filter-search" type="search" aria-label="Search interests" placeholder="Search interests"><div class="filter-options" id="interest-filter-options" role="group" aria-label="Interest options"></div></div>
+            </details>
+          </div>
           <button type="button" class="clear-button" id="clear-filters">Clear filters</button>
         </div>
         <div class="table-frame">
           <div class="table-scroll">
             <table>
               <caption class="sr-only">Edu Connect student directory</caption>
-              <thead><tr><th scope="col">Name</th><th scope="col">College</th><th scope="col">Major</th><th scope="col">External links</th></tr></thead>
+              <thead><tr><th scope="col">Name</th><th scope="col">College</th><th scope="col">Major</th><th scope="col">Interests</th><th scope="col">External links</th></tr></thead>
               <tbody id="profiles"></tbody>
             </table>
           </div>
@@ -75,6 +95,7 @@
             <div class="field"><label for="email">SJSU email</label><input class="control" id="email" name="email" type="email" required autocomplete="email" pattern="[A-Za-z0-9._%+-]+@sjsu\.edu" placeholder="firstname.lastname@sjsu.edu"></div>
             <div class="field"><label for="college">College</label><input class="control" id="college" name="college" required maxlength="255" placeholder="e.g. Lucas College of Business"></div>
             <div class="field"><label for="major">Major</label><input class="control" id="major" name="major" required maxlength="255" placeholder="e.g. Business Administration: MIS"></div>
+            <div class="field full"><label for="interests">Interests</label><textarea class="control" id="interests" name="interests" required maxlength="404" placeholder="One interest per line"></textarea><span class="hint" id="interests-hint">Enter 3–5 unique interests, one per line. Each can be up to 80 characters.</span></div>
             <div class="field full"><label for="resume">Resume <span aria-hidden="true">(optional)</span></label><input class="control file-control" id="resume" name="resume" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><span class="hint" id="resume-hint">PDF or DOCX, up to 10 MB. Your resume is private.</span></div>
             <div class="field"><label for="external-link-1">External link 1 <span aria-hidden="true">(optional)</span></label><input class="control" id="external-link-1" name="externalLink1" type="url" inputmode="url" placeholder="https://…"></div>
             <div class="field"><label for="external-link-2">External link 2 <span aria-hidden="true">(optional)</span></label><input class="control" id="external-link-2" name="externalLink2" type="url" inputmode="url" placeholder="https://…"></div>

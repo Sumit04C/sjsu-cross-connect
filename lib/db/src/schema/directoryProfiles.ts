@@ -17,6 +17,7 @@ export const directoryProfilesTable = pgTable("directory_profiles", {
   email: varchar("email", { length: 320 }).notNull().unique(),
   college: varchar("college", { length: 255 }).notNull(),
   major: varchar("major", { length: 255 }).notNull(),
+  interests: text("interests").array().notNull().default([]),
   resumeObjectPath: text("resume_object_path"),
   resumeFileName: varchar("resume_file_name", { length: 255 }),
   externalLinks: text("external_links")
@@ -36,6 +37,7 @@ export const insertDirectoryProfileSchema = createInsertSchema(
   directoryProfilesTable,
   {
     email: z.string().email().regex(/@sjsu\.edu$/i),
+    interests: z.array(z.string().trim().min(1).max(80)).min(3).max(5),
     externalLinks: z.array(z.string().url()).max(3),
   },
 ).omit({

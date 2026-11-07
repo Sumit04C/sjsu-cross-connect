@@ -193,13 +193,19 @@ components:
           type: string
         major:
           type: string
+        interests:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 80
         externalLinks:
           type: array
           maxItems: 3
           items:
             type: string
             format: uri
-      required: [id, firstName, middleName, lastName, college, major, externalLinks]
+      required: [id, firstName, middleName, lastName, college, major, interests, externalLinks]
     DirectoryProfileList:
       type: array
       items:
@@ -222,6 +228,12 @@ components:
           type: string
         major:
           type: string
+        interests:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            maxLength: 80
         externalLinks:
           type: array
           maxItems: 3
@@ -230,7 +242,7 @@ components:
             format: uri
         resumeFileName:
           type: ["string", "null"]
-      required: [id, firstName, middleName, lastName, email, college, major, externalLinks, resumeFileName]
+      required: [id, firstName, middleName, lastName, email, college, major, interests, externalLinks, resumeFileName]
     DirectoryProfileInput:
       type: object
       properties:
@@ -253,6 +265,14 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        interests:
+          type: array
+          minItems: 3
+          maxItems: 5
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
         externalLinks:
           type: array
           maxItems: 3
@@ -265,7 +285,7 @@ components:
         resumeFileName:
           type: string
           maxLength: 255
-      required: [firstName, lastName, college, major]
+      required: [firstName, lastName, college, major, interests]
     ResumeUploadRequest:
       type: object
       properties:

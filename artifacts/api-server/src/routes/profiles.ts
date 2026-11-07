@@ -51,6 +51,7 @@ router.get("/profiles", async (_req, res): Promise<void> => {
       lastName: directoryProfilesTable.lastName,
       college: directoryProfilesTable.college,
       major: directoryProfilesTable.major,
+      interests: directoryProfilesTable.interests,
       externalLinks: directoryProfilesTable.externalLinks,
     })
     .from(directoryProfilesTable)
@@ -78,6 +79,7 @@ router.get("/profiles/me", async (req, res): Promise<void> => {
       email: directoryProfilesTable.email,
       college: directoryProfilesTable.college,
       major: directoryProfilesTable.major,
+      interests: directoryProfilesTable.interests,
       externalLinks: directoryProfilesTable.externalLinks,
       resumeFileName: directoryProfilesTable.resumeFileName,
     })
@@ -112,10 +114,22 @@ router.post("/profiles/me", async (req, res): Promise<void> => {
   const lastName = input.lastName.trim();
   const college = input.college.trim();
   const major = input.major.trim();
+  const interests = input.interests.map((interest) => interest.trim());
   const externalLinks = input.externalLinks ?? [];
 
   if (!firstName || !lastName || !college || !major) {
     res.status(400).json({ error: "Required profile fields cannot be blank." });
+    return;
+  }
+  if (
+    interests.length < 3 ||
+    interests.length > 5 ||
+    interests.some((interest) => !interest || interest.length > 80) ||
+    new Set(interests.map((interest) => interest.toLowerCase())).size !== interests.length
+  ) {
+    res.status(400).json({
+      error: "Enter 3 to 5 unique interests, up to 80 characters each.",
+    });
     return;
   }
   if (externalLinks.length > 3 || externalLinks.some((link) => !isHttpLink(link))) {
@@ -187,6 +201,7 @@ router.post("/profiles/me", async (req, res): Promise<void> => {
         email,
         college,
         major,
+        interests,
         externalLinks,
         resumeObjectPath,
         resumeFileName,
@@ -200,6 +215,7 @@ router.post("/profiles/me", async (req, res): Promise<void> => {
           email,
           college,
           major,
+          interests,
           externalLinks,
           resumeObjectPath,
           resumeFileName,
@@ -213,6 +229,7 @@ router.post("/profiles/me", async (req, res): Promise<void> => {
         lastName: directoryProfilesTable.lastName,
         college: directoryProfilesTable.college,
         major: directoryProfilesTable.major,
+        interests: directoryProfilesTable.interests,
         externalLinks: directoryProfilesTable.externalLinks,
       });
 

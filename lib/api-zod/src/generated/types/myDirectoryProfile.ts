@@ -15,6 +15,11 @@ export interface MyDirectoryProfile {
   email: string;
   college: string;
   major: string;
+  /**
+     * @maxItems 5
+     * @items.maxLength 80
+     */
+  interests: string[];
   /** @maxItems 3 */
   externalLinks: string[];
   /** @nullable */

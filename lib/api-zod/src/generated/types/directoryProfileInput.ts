@@ -32,6 +32,13 @@ export interface DirectoryProfileInput {
      * @maxLength 255
      */
   major: string;
+  /**
+     * @minItems 3
+     * @maxItems 5
+     * @items.minLength 1
+     * @items.maxLength 80
+     */
+  interests: string[];
   /** @maxItems 3 */
   externalLinks?: string[];
   /** @maxLength 1024 */

@@ -8,7 +8,40 @@ const maxResumeBytes = 10 * 1024 * 1024;
 
 const tableBody = document.querySelector('#profiles');
 const search = document.querySelector('#search');
-const collegeFilter = document.querySelector('#college-filter');
+const selectedFilters = {
+  college: new Set(),
+  major: new Set(),
+  interest: new Set()
+};
+const filterControls = {
+  college: {
+    category: 'colleges',
+    defaultSummary: 'All colleges',
+    dropdown: document.querySelector('#college-filter'),
+    summary: document.querySelector('#college-filter-summary'),
+    search: document.querySelector('#college-filter-search'),
+    options: document.querySelector('#college-filter-options'),
+    values: () => profiles.map((profile) => profile.college)
+  },
+  major: {
+    category: 'majors',
+    defaultSummary: 'All majors',
+    dropdown: document.querySelector('#major-filter'),
+    summary: document.querySelector('#major-filter-summary'),
+    search: document.querySelector('#major-filter-search'),
+    options: document.querySelector('#major-filter-options'),
+    values: () => profiles.map((profile) => profile.major)
+  },
+  interest: {
+    category: 'interests',
+    defaultSummary: 'Any interest',
+    dropdown: document.querySelector('#interest-filter'),
+    summary: document.querySelector('#interest-filter-summary'),
+    search: document.querySelector('#interest-filter-search'),
+    options: document.querySelector('#interest-filter-options'),
+    values: () => profiles.flatMap(getInterests)
+  }
+};
 const count = document.querySelector('#result-count');
 const empty = document.querySelector('#empty-state');
 const form = document.querySelector('#join-form');
@@ -30,19 +63,53 @@ const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
 
-function render() {
+const getInterests = (profile) => (Array.isArray(profile.interests) ? profile.interests : [])
+  .filter((interest) => typeof interest === 'string' && interest.trim())
+  .map((interest) => interest.trim());
+
+function updateFilterSummary(filterName) {
+  const filter = filterControls[filterName];
+  const selectedCount = selectedFilters[filterName].size;
+  filter.summary.textContent = selectedCount
+    ? `${selectedCount} selected`
+    : filter.defaultSummary;
+}
+
+function renderFilterOptions(filterName) {
+  const filter = filterControls[filterName];
+  const selected = selectedFilters[filterName];
+  const values = [...new Set(filter.values().filter((value) => typeof value === 'string' && value.trim()))]
+    .sort((a, b) => a.localeCompare(b));
+  const availableValues = new Set(values);
+  for (const value of selected) {
+    if (!availableValues.has(value)) selected.delete(value);
+  }
+  const query = filter.search.value.trim().toLowerCase();
+  const visibleOptions = values.filter((value) => value.toLowerCase().includes(query));
+  filter.options.innerHTML = visibleOptions.length
+    ? visibleOptions.map((value) => `
+      <label class="filter-option">
+        <input type="checkbox" value="${escapeHTML(value)}" ${selected.has(value) ? 'checked' : ''}>
+        <span>${escapeHTML(value)}</span>
+      </label>`).join('')
+    : '<p class="filter-empty">No matching options.</p>';
+  updateFilterSummary(filterName);
+}
+
+function renderDirectory() {
   const query = search.value.trim().toLowerCase();
-  const selectedCollege = collegeFilter.value;
-  const availableColleges = [...new Set(profiles.map((profile) => profile.college))].sort((a, b) => a.localeCompare(b));
-  const currentOptions = new Set([...collegeFilter.options].map((option) => option.value));
-  availableColleges.forEach((college) => {
-    if (!currentOptions.has(college)) collegeFilter.add(new Option(college, college));
-  });
   const visible = profiles.filter((person) => {
     const name = [person.firstName, person.middleName, person.lastName].filter(Boolean).join(' ');
-    const searchable = [name, person.college, person.major].join(' ').toLowerCase();
+    const searchable = [
+      name,
+      person.college,
+      person.major,
+      ...getInterests(person)
+    ].join(' ').toLowerCase();
     return (!query || searchable.includes(query)) &&
-      (!selectedCollege || person.college === selectedCollege);
+      (!selectedFilters.college.size || selectedFilters.college.has(person.college)) &&
+      (!selectedFilters.major.size || selectedFilters.major.has(person.major)) &&
+      (!selectedFilters.interest.size || getInterests(person).some((interest) => selectedFilters.interest.has(interest)));
   });
 
   tableBody.innerHTML = visible.map((person) => {
@@ -59,11 +126,19 @@ function render() {
         }
       })
       .filter(Boolean);
+    const interests = getInterests(person);
+    const interestsCell = interests.length
+      ? `<details class="directory-disclosure"><summary>Interests (${interests.length})</summary><ul class="disclosure-list">${interests.map((interest) => `<li>${escapeHTML(interest)}</li>`).join('')}</ul></details>`
+      : '<span class="muted-value">No interests yet</span>';
+    const linksCell = links.length
+      ? `<details class="directory-disclosure"><summary>Links (${links.length})</summary><div class="profile-links disclosure-links">${links.join('')}</div></details>`
+      : '<span class="muted-value">—</span>';
     return `<tr>
       <td><div class="person"><span class="person-name">${escapeHTML(name)}</span></div></td>
       <td>${escapeHTML(person.college)}</td>
       <td class="study">${escapeHTML(person.major)}</td>
-      <td><div class="profile-links">${links.length ? links.join('') : '<span class="muted-value">—</span>'}</div></td>
+      <td>${interestsCell}</td>
+      <td>${linksCell}</td>
     </tr>`;
   }).join('');
   count.textContent = `${visible.length} ${visible.length === 1 ? 'profile' : 'profiles'} · ${profiles.length} in the circle`;
@@ -77,12 +152,44 @@ function render() {
   empty.style.display = visible.length ? 'none' : 'block';
 }
 
-search.addEventListener('input', render);
-collegeFilter.addEventListener('change', render);
-document.querySelector('#clear-filters').addEventListener('click', () => {
+function render() {
+  Object.keys(filterControls).forEach(renderFilterOptions);
+  renderDirectory();
+}
+
+Object.entries(filterControls).forEach(([filterName, filter]) => {
+  filter.search.addEventListener('input', () => renderFilterOptions(filterName));
+  filter.options.addEventListener('change', (event) => {
+    const checkbox = event.target;
+    if (!(checkbox instanceof HTMLInputElement) || checkbox.type !== 'checkbox') return;
+    const selected = selectedFilters[filterName];
+    if (checkbox.checked) selected.add(checkbox.value);
+    else selected.delete(checkbox.value);
+    updateFilterSummary(filterName);
+    renderDirectory();
+  });
+  filter.dropdown.addEventListener('toggle', () => {
+    if (!filter.dropdown.open) return;
+    Object.values(filterControls).forEach((otherFilter) => {
+      if (otherFilter !== filter) otherFilter.dropdown.open = false;
+    });
+  });
+});
+
+search.addEventListener('input', renderDirectory);
+
+function clearDirectoryFilters() {
   search.value = '';
-  collegeFilter.value = '';
+  Object.entries(filterControls).forEach(([filterName, filter]) => {
+    selectedFilters[filterName].clear();
+    filter.search.value = '';
+    filter.dropdown.open = false;
+  });
   render();
+}
+
+document.querySelector('#clear-filters').addEventListener('click', () => {
+  clearDirectoryFilters();
   search.focus();
 });
 
@@ -158,6 +265,7 @@ window.addEventListener('edu-connect:edit-profile', async (event) => {
     emailInput.value = profile.email || email;
     form.elements.college.value = profile.college || '';
     form.elements.major.value = profile.major || '';
+    form.elements.interests.value = (profile.interests || []).join('\n');
     ['externalLink1', 'externalLink2', 'externalLink3'].forEach((name, index) => {
       form.elements[name].value = profile.externalLinks?.[index] || '';
     });
@@ -206,6 +314,7 @@ window.addEventListener('edu-connect:create-profile', async (event) => {
     emailInput.value = profile.email || email;
     form.elements.college.value = profile.college || '';
     form.elements.major.value = profile.major || '';
+    form.elements.interests.value = (profile.interests || []).join('\n');
     ['externalLink1', 'externalLink2', 'externalLink3'].forEach((name, index) => {
       form.elements[name].value = profile.externalLinks?.[index] || '';
     });
@@ -233,6 +342,25 @@ form.addEventListener('submit', (event) => {
     form.elements.email.focus();
     return;
   }
+  const interests = String(data.get('interests') || '')
+    .split(/\r?\n/)
+    .map((interest) => interest.trim())
+    .filter(Boolean);
+  if (interests.length < 3 || interests.length > 5) {
+    status.textContent = 'Enter 3 to 5 interests, one per line.';
+    form.elements.interests.focus();
+    return;
+  }
+  if (interests.some((interest) => interest.length > 80)) {
+    status.textContent = 'Each interest must be 80 characters or fewer.';
+    form.elements.interests.focus();
+    return;
+  }
+  if (new Set(interests.map((interest) => interest.toLowerCase())).size !== interests.length) {
+    status.textContent = 'Enter each interest only once.';
+    form.elements.interests.focus();
+    return;
+  }
   const resumeFile = data.get('resume');
   const resume = resumeFile instanceof File && resumeFile.size > 0 ? resumeFile : null;
   if (resume) {
@@ -258,6 +386,7 @@ form.addEventListener('submit', (event) => {
     email,
     college: String(data.get('college') || '').trim(),
     major: String(data.get('major') || '').trim(),
+    interests,
     externalLinks,
     resumeFile: resume
   };
@@ -316,6 +445,7 @@ async function saveProfile(profile) {
     lastName: profile.lastName,
     college: profile.college,
     major: profile.major,
+    interests: profile.interests,
     externalLinks: profile.externalLinks,
     ...(resumeObjectPath ? { resumeObjectPath, resumeFileName } : {})
   };
@@ -342,8 +472,7 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
     const existingIndex = profiles.findIndex((item) => item.id === savedProfile.id);
     if (existingIndex >= 0) profiles[existingIndex] = savedProfile;
     else profiles.unshift(savedProfile);
-    search.value = '';
-    collegeFilter.value = '';
+    clearDirectoryFilters();
     profilesLoadFailed = false;
     render();
     if (wasEditing || wasCreating) {
