@@ -62,11 +62,10 @@ function LoginControl() {
       fullName = "",
     ) => {
       const normalizedEmail = emailAddress.trim();
-      const [firstName = "", ...lastNameParts] = fullName
+      const [firstName = ""] = fullName
         .trim()
         .split(/\s+/)
         .filter(Boolean);
-      const lastName = lastNameParts.join(" ");
       setEmail(normalizedEmail);
       setDisplayName(fullName);
       setMode("signup");
@@ -79,7 +78,6 @@ function LoginControl() {
         const created = await signUp.create({
           emailAddress: normalizedEmail,
           ...(firstName ? { firstName } : {}),
-          ...(lastName ? { lastName } : {}),
         });
         if (created.error) {
           if (signUp.isTransferable) {
@@ -158,17 +156,13 @@ function LoginControl() {
         if (result.error) throw result.error;
         if (signUp.status !== "complete") {
           const missingFields = signUp.missingFields;
-          const [firstName = "", ...lastNameParts] = displayName
+          const [firstName = ""] = displayName
             .trim()
             .split(/\s+/)
             .filter(Boolean);
-          const lastName = lastNameParts.join(" ");
           const nameUpdates = {
             ...(missingFields.includes("first_name") && firstName
               ? { firstName }
-              : {}),
-            ...(missingFields.includes("last_name") && lastName
-              ? { lastName }
               : {}),
           };
           if (Object.keys(nameUpdates).length > 0) {
