@@ -44,7 +44,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); }
 .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; background: var(--forest); color: var(--lime); border-radius: 50% 50% 50% 8px; font-family: var(--serif); font-size: 20px; font-weight: 600; }
-.brand-name { font-size: 14px; font-weight: 700; letter-spacing: -.035em; }
+.brand-name { font-size: clamp(16px, 1.25vw, 18px); font-weight: 700; letter-spacing: -.035em; }
 .brand-sub { display: block; color: var(--muted); font: 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-top: -2px; }
 .top-note { font: 10px var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
 .hero {
