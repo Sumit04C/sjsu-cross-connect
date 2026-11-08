@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Z8V7t9TrLOMvvCF7V2uir"
+uri = "file://.local/outputs/SJSU-Cross-Connect.pptx"
+type = "slides"
+title = "SJSU Cross Connect (PPTX)"
+description = "PowerPoint export of the eight-slide SJSU Cross Connect project overview."
+logical_id = "01fadc5e-dc59-4966-9d0a-7fc3738ce8cc"
+content_hash = "sha256:7f120bb2ca6a15d9244bbf13594cd2171a89bad7510b21b01622e598efb587a6"
+size = 1034081
+mtime_ms = 1794096805825
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:8e5e09ac-d733-4d04-8986-9d3d13048056/01fadc5e-dc59-4966-9d0a-7fc3738ce8cc/ec2e3292-683b-4653-9f57-63900f91bb08"
+storage_version_token = "1794096806358927"
+content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
