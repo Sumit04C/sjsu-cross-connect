@@ -1,0 +1,28 @@
+kind = "slides"
+previewPath = "/sjsu-cross-connect-slides/"
+title = "SJSU Cross Connect"
+description = "An eight-slide overview of the SJSU Cross Connect student-directory prototype, including profile privacy, account access, AI features, request history, and prototype limitations."
+version = "1.0.0"
+id = "artifacts/sjsu-cross-connect-slides"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/sjsu-cross-connect-slides/" ]
+localPort = 18672
+
+[services.development]
+run = "pnpm --filter @workspace/sjsu-cross-connect-slides run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sjsu-cross-connect-slides", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/sjsu-cross-connect-slides/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18672"
+BASE_PATH = "/sjsu-cross-connect-slides/"

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "d62d8b7c-24f4-4b8b-a5a4-087986f6f211",
+    "position": 1,
+    "filepath": "src/pages/slides/Cover.tsx",
+    "title": "SJSU Cross Connect",
+    "description": "A student discovery prototype for San José State.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "8f0e53ca-e718-46af-b5c3-51b2683284f3",
+    "position": 2,
+    "filepath": "src/pages/slides/StudentDiscovery.tsx",
+    "title": "Student discovery",
+    "description": "Student discovery",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b2e90b25-cd10-4b5f-9620-65b3441fa242",
+    "position": 3,
+    "filepath": "src/pages/slides/ProfileDesign.tsx",
+    "title": "Profile design",
+    "description": "Profile design",
+    "speakerNotes": ""
+  },
+  {
+    "id": "9fd1f1e7-0afe-48ea-b7d4-3159b1b54542",
+    "position": 4,
+    "filepath": "src/pages/slides/AccountAccess.tsx",
+    "title": "Account access",
+    "description": "Account access",
+    "speakerNotes": ""
+  },
+  {
+    "id": "7308a9f8-c4db-4a57-a63a-ed55f7cd69cf",
+    "position": 5,
+    "filepath": "src/pages/slides/AiMatchSuggestions.tsx",
+    "title": "AI match suggestions",
+    "description": "AI match suggestions",
+    "speakerNotes": ""
+  },
+  {
+    "id": "3cecc264-1765-49a6-b62c-8669bac7c16c",
+    "position": 6,
+    "filepath": "src/pages/slides/ConnectionMessageDrafts.tsx",
+    "title": "Connection-message drafts",
+    "description": "Connection-message drafts",
+    "speakerNotes": ""
+  },
+  {
+    "id": "e8e69f90-359e-4946-a80d-fbd93507e637",
+    "position": 7,
+    "filepath": "src/pages/slides/RequestHistoryRetention.tsx",
+    "title": "Request history and retention",
+    "description": "Request history and retention",
+    "speakerNotes": ""
+  },
+  {
+    "id": "7cb9f321-e62c-49d2-b85e-d4349c779702",
+    "position": 8,
+    "filepath": "src/pages/slides/PrototypeStatus.tsx",
+    "title": "Prototype status",
+    "description": "Prototype status",
+    "speakerNotes": ""
+  }
+]

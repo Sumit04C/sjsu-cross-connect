@@ -1,0 +1,75 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme inline {
+  --color-primary: var(--slide-primary);
+  --color-accent: var(--slide-accent);
+  --color-bg: var(--slide-bg);
+  --color-text: var(--slide-text);
+  --color-muted: var(--slide-muted);
+  --font-display: var(--font-display-family);
+  --font-body: var(--font-body-family);
+}
+
+:root {
+  --slide-primary: #235b4c;
+  --slide-accent: #d7e57d;
+  --slide-bg: #f5f3ed;
+  --slide-text: #183b37;
+  --slide-muted: #65736d;
+  --slide-paper-deep: #ebe9df;
+  --slide-forest-dark: #173f35;
+  --slide-coral: #d77b62;
+  --slide-soft-green: #e4ede5;
+  --slide-white: #fffef9;
+  --slide-rule: #d9ddd3;
+  --font-display-family: 'Lora', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body-family: 'DM Sans', 'Avenir Next', Avenir, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--slide-bg);
+  color: var(--slide-text);
+  font-family: var(--font-body-family);
+}
+
+.slide {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.slide-viewer {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.paper-grain {
+  background-image:
+    radial-gradient(ellipse at 8% 10%, rgba(215, 229, 125, .13), transparent 27%),
+    linear-gradient(135deg, rgba(255, 254, 249, .44), transparent 58%);
+}
+
+.cover-grain {
+  background-image:
+    radial-gradient(ellipse at 74% 52%, rgba(35, 91, 76, .56), transparent 38%),
+    linear-gradient(125deg, #173f35 0%, #183b37 62%, #173f35 100%);
+}
+
+.serif-display {
+  font-family: var(--font-display-family);
+}
+
+.sans-body {
+  font-family: var(--font-body-family);
+}
