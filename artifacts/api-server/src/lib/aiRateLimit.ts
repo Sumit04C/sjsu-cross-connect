@@ -4,12 +4,12 @@ import type { Request, Response } from "express";
 import { db, aiRequestSessionsTable } from "@workspace/db";
 
 export const AI_REQUEST_LIMIT_MESSAGE =
-  "You have reached the limit for this hour, try again later";
+  "You have reached the limit for this 24-hour period, try again later";
 
 const AI_SESSION_COOKIE = "edu_connect_ai_session";
 const AI_REQUEST_LIMIT = 5;
-const AI_REQUEST_WINDOW_MS = 60 * 60 * 1000;
-const AI_SESSION_RETENTION_MS = 24 * AI_REQUEST_WINDOW_MS;
+const AI_REQUEST_WINDOW_MS = 24 * 60 * 60 * 1000;
+const AI_SESSION_RETENTION_MS = 2 * AI_REQUEST_WINDOW_MS;
 
 let lastCleanupAt = 0;
 
@@ -119,12 +119,12 @@ export async function consumeAiRequestSlot(
       target: aiRequestSessionsTable.sessionHash,
       set: {
         requestCount: sql`CASE
-          WHEN ${aiRequestSessionsTable.windowStartedAt} <= NOW() - INTERVAL '1 hour' THEN 1
+          WHEN ${aiRequestSessionsTable.windowStartedAt} <= NOW() - INTERVAL '24 hours' THEN 1
           WHEN ${aiRequestSessionsTable.requestCount} < 6 THEN ${aiRequestSessionsTable.requestCount} + 1
           ELSE 6
         END`,
         windowStartedAt: sql`CASE
-          WHEN ${aiRequestSessionsTable.windowStartedAt} <= NOW() - INTERVAL '1 hour' THEN NOW()
+          WHEN ${aiRequestSessionsTable.windowStartedAt} <= NOW() - INTERVAL '24 hours' THEN NOW()
           ELSE ${aiRequestSessionsTable.windowStartedAt}
         END`,
         updatedAt: new Date(),

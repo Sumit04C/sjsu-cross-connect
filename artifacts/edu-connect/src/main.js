@@ -20,7 +20,7 @@ const draftContext = document.querySelector('#draft-context');
 const draftSubmit = document.querySelector('#draft-submit');
 const draftStatus = document.querySelector('#draft-status');
 const draftResult = document.querySelector('#draft-result');
-const hourlyLimitMessage = 'You have reached the limit for this hour, try again later';
+const aiLimitMessage = 'You have reached the limit for this 24-hour period, try again later';
 
 const tableBody = document.querySelector('#profiles');
 const search = document.querySelector('#search');
@@ -188,7 +188,7 @@ function getApiStatus(error) {
 }
 
 function apiErrorMessage(error, fallback) {
-  if (getApiStatus(error) === 429) return hourlyLimitMessage;
+  if (getApiStatus(error) === 429) return aiLimitMessage;
   return error instanceof Error && error.message
     ? error.message
     : fallback;

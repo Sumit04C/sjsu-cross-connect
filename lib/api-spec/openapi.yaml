@@ -22,7 +22,7 @@ paths:
       operationId: recommendStudentMatches
       tags: [ai]
       summary: Recommend student matches
-      description: Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session each hour.
+      description: Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session every 24 hours, shared across AI features.
       requestBody:
         required: true
         content:
@@ -43,7 +43,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429":
-          description: Browser session has reached the hourly AI request limit
+          description: Browser session has reached the 24-hour AI request limit
           content:
             application/json:
               schema:
@@ -65,7 +65,7 @@ paths:
       operationId: draftConnectionMessage
       tags: [ai]
       summary: Draft a student connection message
-      description: Drafts a message using public profile information and optional visitor context. Shares the five-per-hour browser-session limit with recommendations.
+      description: Drafts a message using public profile information and optional visitor context. Shares the limit of five requests per browser session every 24 hours with recommendations.
       requestBody:
         required: true
         content:
@@ -92,7 +92,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "429":
-          description: Browser session has reached the hourly AI request limit
+          description: Browser session has reached the 24-hour AI request limit
           content:
             application/json:
               schema:

@@ -71,7 +71,7 @@ export const getRecommendStudentMatchesUrl = () => {
 }
 
 /**
- * Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session each hour.
+ * Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session every 24 hours, shared across AI features.
  * @summary Recommend student matches
  */
 export const recommendStudentMatches = async (aiMatchRequest: AiMatchRequest, options?: Parameters<typeof customFetch>[1]): Promise<AiMatchResponse> => {
@@ -160,7 +160,7 @@ export const getDraftConnectionMessageUrl = () => {
 }
 
 /**
- * Drafts a message using public profile information and optional visitor context. Shares the five-per-hour browser-session limit with recommendations.
+ * Drafts a message using public profile information and optional visitor context. Shares the limit of five requests per browser session every 24 hours with recommendations.
  * @summary Draft a student connection message
  */
 export const draftConnectionMessage = async (connectionMessageRequest: ConnectionMessageRequest, options?: Parameters<typeof customFetch>[1]): Promise<ConnectionMessageResponse> => {

@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session each hour.
+ * Uses public directory profile fields to recommend relevant students. Limited to five requests per browser session every 24 hours, shared across AI features.
  * @summary Recommend student matches
  */
 export const recommendStudentMatchesBodyQueryMax = 500;
@@ -35,7 +35,7 @@ export const RecommendStudentMatchesResponse = zod.object({
 
 
 /**
- * Drafts a message using public profile information and optional visitor context. Shares the five-per-hour browser-session limit with recommendations.
+ * Drafts a message using public profile information and optional visitor context. Shares the limit of five requests per browser session every 24 hours with recommendations.
  * @summary Draft a student connection message
  */
 
