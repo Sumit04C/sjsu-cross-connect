@@ -46,7 +46,16 @@
           </div>
           <div class="guide-intro-wrap">
             <p class="guide-intro">Tell us what you’re curious about, or choose someone from the directory. We’ll help you find a thoughtful first step.</p>
-            <p class="ai-privacy-note">Your prompts and results are saved in the app database and sent to OpenAI with public directory details. Profile email addresses and resumes are excluded; drafts are not sent for you.<strong class="retention-note">Records are not automatically deleted.</strong></p>
+            <p class="ai-privacy-note">Your prompts and results are saved in the app database. OpenAI receives your prompt and limited student profile details; generated drafts are not sent to students.<strong class="retention-note">AI request records are not automatically deleted.</strong></p>
+            <details class="ai-data-details">
+              <summary>What data is stored and shared, and why?</summary>
+              <div class="ai-data-content">
+                <p><strong>Sent to OpenAI:</strong> Your match question or optional message context. For recommendations, the AI also receives up to 100 candidates’ college, major, interests, and temporary candidate numbers. For message drafts, it receives the selected student’s college, major, and interests.</p>
+                <p><strong>Not sent from profiles:</strong> Student names, real profile IDs, email addresses, resumes, and external links are excluded. Names or other details you type into your own question or context are sent as part of that text.</p>
+                <p><strong>Stored by the app:</strong> Your question or context, the AI result, request status, and timestamps. Draft request history also stores the selected profile ID; saved results can include matched profile IDs.</p>
+                <p><strong>Why:</strong> The AI uses your text and students’ college, major, and interests to suggest relevant connections or draft a more relevant first message. Temporary candidate numbers let the app connect recommendations to directory profiles without sending real profile IDs to OpenAI.</p>
+              </div>
+            </details>
           </div>
         </div>
         <div class="guide-grid">
