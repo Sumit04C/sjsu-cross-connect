@@ -73,11 +73,11 @@ h1 em { color: var(--forest); font-weight: 400; }
 .ai-privacy-note { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
 .retention-note { display: block; margin-top: 7px; color: #41564b; font-size: 14px; font-weight: 700; line-height: 1.5; }
 .ai-data-details { margin-top: 10px; border-top: 1px solid var(--rule); color: #41564b; }
-.ai-data-details summary { width: fit-content; padding: 9px 0 2px; color: var(--forest); font: 10px/1.5 var(--mono); cursor: pointer; text-underline-offset: 3px; }
+.ai-data-details summary { width: fit-content; padding: 9px 0 2px; color: #111; font: 700 12px/1.5 var(--mono); cursor: pointer; text-underline-offset: 3px; }
 .ai-data-details summary:hover { text-decoration: underline; }
-.ai-data-content { padding: 2px 0 4px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.ai-data-content { padding: 2px 0 4px; color: #111; font-size: 14px; font-weight: 700; line-height: 1.65; }
 .ai-data-content p { margin: 8px 0 0; }
-.ai-data-content strong { color: #41564b; }
+.ai-data-content strong { color: #000; }
 .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
 .guide-panel { min-width: 0; padding: 25px clamp(20px, 3vw, 34px) 28px; border: 1px solid var(--rule); background: var(--white); }
 .match-panel { border-top: 3px solid var(--forest); }
