@@ -14,3 +14,17 @@ mtime_ms = 1794096805825
 storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:8e5e09ac-d733-4d04-8986-9d3d13048056/01fadc5e-dc59-4966-9d0a-7fc3738ce8cc/ec2e3292-683b-4653-9f57-63900f91bb08"
 storage_version_token = "1794096806358927"
 content_type = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+[[outputs]]
+id = "sEMQfT3w2Ct7wfCe_nuJx"
+uri = "file://attached_assets/sjsu-cross-connect-qr.png"
+type = "image"
+title = "SJSU Cross Connect QR Code"
+description = "Scan to open the publicly published SJSU Cross Connect app at https://sjsu-cross-connect.replit.app."
+logical_id = "de58cd48-7dd6-4722-b9d2-bbb47b56cace"
+content_hash = "sha256:d4ce9375e55553eed53f732e70b6d67466a70df6a750147341fe135aaa35ce52"
+size = 21403
+mtime_ms = 1794959265691
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:8e5e09ac-d733-4d04-8986-9d3d13048056/de58cd48-7dd6-4722-b9d2-bbb47b56cace/bf632d24-062a-4d68-b3e5-6b259a9cc63c"
+storage_version_token = "1794959277131361"
+content_type = "image/png"
