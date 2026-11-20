@@ -7,6 +7,8 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  SignIn,
+  SignUp,
   ClerkProvider,
   useClerk,
   useSignIn,
@@ -23,18 +25,6 @@ const clerkPublishableKey = publishableKeyFromHost(
 );
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 
-type DirectoryProfile = {
-  firstName: string;
-  middleName: string;
-  lastName: string;
-  email: string;
-  college: string;
-  major: string;
-  interests: string[];
-  externalLinks: string[];
-  resumeFile: File | null;
-};
-
 function LoginControl() {
   const { isLoaded, isSignedIn, user } = useUser();
   const clerk = useClerk();
@@ -49,14 +39,12 @@ function LoginControl() {
     "credentials" | "code" | "reset-code" | "new-password"
   >("credentials");
   const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
-  const [pendingProfile, setPendingProfile] = useState<DirectoryProfile | null>(
-    null,
-  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const notifiedAuthenticatedUser = useRef<string | null>(null);
 
   const close = () => {
     setIsOpen(false);
@@ -66,23 +54,18 @@ function LoginControl() {
     setCode("");
     setStep("credentials");
     setMode("signin");
-    setPendingProfile(null);
     setMessage("");
     setError("");
   };
 
   const beginSignUp = useCallback(
-    (
-      emailAddress: string,
-      profile: DirectoryProfile | null = null,
-    ) => {
+    (emailAddress = "") => {
       const normalizedEmail = emailAddress.trim();
       setEmail(normalizedEmail);
       setPassword("");
       setConfirmPassword("");
       setStep("credentials");
       setMode("signup");
-      setPendingProfile(profile);
       setIsOpen(true);
       setError("");
       setMessage("");
@@ -91,23 +74,36 @@ function LoginControl() {
   );
 
   useEffect(() => {
-    const handleDirectorySignup = (event: Event) => {
-      const detail = (event as CustomEvent<DirectoryProfile>).detail;
-      if (detail?.email) {
-        if (isSignedIn) {
-          window.dispatchEvent(
-            new CustomEvent("edu-connect:profile-created", { detail }),
-          );
-          return;
-        }
-        void beginSignUp(detail.email, detail);
+    const handleSignupRequest = () => {
+      if (isSignedIn) {
+        window.dispatchEvent(
+          new CustomEvent("edu-connect:create-profile", {
+            detail: { email: user?.primaryEmailAddress?.emailAddress ?? "" },
+          }),
+        );
+        return;
       }
+      beginSignUp();
     };
 
-    window.addEventListener("edu-connect:begin-signup", handleDirectorySignup);
+    window.addEventListener("edu-connect:request-signup", handleSignupRequest);
     return () =>
-      window.removeEventListener("edu-connect:begin-signup", handleDirectorySignup);
-  }, [beginSignUp, isSignedIn]);
+      window.removeEventListener("edu-connect:request-signup", handleSignupRequest);
+  }, [beginSignUp, isSignedIn, user]);
+
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !user?.id) {
+      notifiedAuthenticatedUser.current = null;
+      return;
+    }
+    if (notifiedAuthenticatedUser.current === user.id) return;
+    notifiedAuthenticatedUser.current = user.id;
+    window.dispatchEvent(
+      new CustomEvent("edu-connect:account-authenticated", {
+        detail: { email: user.primaryEmailAddress?.emailAddress ?? "" },
+      }),
+    );
+  }, [isLoaded, isSignedIn, user?.id, user?.primaryEmailAddress?.emailAddress]);
 
   useEffect(() => {
     if (!isSignedIn) {
@@ -143,6 +139,9 @@ function LoginControl() {
     try {
       const normalizedEmail = email.trim();
       if (mode === "signup") {
+        if (!/^[a-z0-9._%+-]+@sjsu\.edu$/i.test(normalizedEmail)) {
+          throw new Error("Use your SJSU email address to create an account.");
+        }
         const created = await signUp.password({
           emailAddress: normalizedEmail,
           password,
@@ -200,6 +199,33 @@ function LoginControl() {
     }
   };
 
+  const startGoogleSignIn = async () => {
+    setError("");
+    setBusy(true);
+    const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+    const appUrl = `${window.location.origin}${basePath}/`;
+    const callbackUrl = `${window.location.origin}${basePath}/${mode === "signup" ? "sign-up" : "sign-in"}/sso-callback`;
+    try {
+      const ssoParams = {
+        strategy: "oauth_google",
+        redirectUrl: appUrl,
+        redirectCallbackUrl: callbackUrl,
+      } as const;
+      const result =
+        mode === "signup"
+          ? await signUp.sso(ssoParams)
+          : await signIn.sso(ssoParams);
+      if (result.error) throw result.error;
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Google sign-in could not be started. Please try again.",
+      );
+      setBusy(false);
+    }
+  };
+
   const startPasswordReset = async () => {
     const emailInput = document.getElementById(
       "login-email",
@@ -252,13 +278,6 @@ function LoginControl() {
         const finalized = await signUp.finalize();
         if (finalized.error) throw finalized.error;
         trackEvent("account_action_completed", { action: "sign_up" });
-        if (pendingProfile) {
-          window.dispatchEvent(
-            new CustomEvent("edu-connect:profile-created", {
-              detail: pendingProfile,
-            }),
-          );
-        }
       } else if (step === "reset-code") {
         const result = await signIn.resetPasswordEmailCode.verifyCode({ code });
         if (result.error || signIn.status !== "needs_new_password") {
@@ -283,13 +302,6 @@ function LoginControl() {
         trackEvent("account_action_completed", {
           action: mode === "reset" ? "password_reset" : "sign_in",
         });
-        if (pendingProfile) {
-          window.dispatchEvent(
-            new CustomEvent("edu-connect:profile-created", {
-              detail: pendingProfile,
-            }),
-          );
-        }
       }
       close();
     } catch (cause) {
@@ -324,13 +336,6 @@ function LoginControl() {
         const finalized = await signIn.finalize();
         if (finalized.error) throw finalized.error;
         trackEvent("account_action_completed", { action: "password_reset" });
-        if (pendingProfile) {
-          window.dispatchEvent(
-            new CustomEvent("edu-connect:profile-created", {
-              detail: pendingProfile,
-            }),
-          );
-        }
         close();
         return;
       }
@@ -549,6 +554,17 @@ function LoginControl() {
             <h2 id="login-title">{title}</h2>
             <p className="login-description">{description}</p>
             {step === "credentials" ? (
+              <>
+              <button
+                className="login-google"
+                type="button"
+                disabled={busy}
+                onClick={() => void startGoogleSignIn()}
+              >
+                <span className="google-mark" aria-hidden="true">G</span>
+                {mode === "signup" ? "Continue with Google" : "Sign in with Google"}
+              </button>
+              <div className="login-divider" aria-hidden="true"><span>or continue with email</span></div>
               <form onSubmit={sendCode}>
                 <label className="login-label" htmlFor="login-email">
                   Email address
@@ -603,10 +619,11 @@ function LoginControl() {
                   type="button"
                   onClick={() => {
                     if (mode === "signin") {
-                      close();
-                      document
-                        .querySelector("#join-title")
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      void signIn.reset();
+                      setMode("signup");
+                      setStep("credentials");
+                      setError("");
+                      setMessage("");
                       return;
                     }
                     void signUp.reset();
@@ -621,9 +638,10 @@ function LoginControl() {
                 >
                   {mode === "signup"
                     ? "Already have an account? Log in"
-                    : "New here? Join the directory"}
+                    : "New here? Create an account"}
                 </button>
               </form>
+              </>
             ) : step === "reset-code" ? (
               <form onSubmit={verifyCode}>
                 <label className="login-label" htmlFor="reset-code">
@@ -782,11 +800,47 @@ if (!clerkPublishableKey) {
 const authRoot = document.getElementById("auth-root");
 if (!authRoot) throw new Error("Login mount point is missing.");
 
+function AuthApp() {
+  if (isSignInRoute) {
+    return (
+      <SignIn
+        routing="path"
+        path={signInPath}
+        signUpUrl={signUpPath}
+        fallbackRedirectUrl={`${authBasePath}/`}
+      />
+    );
+  }
+  if (isSignUpRoute) {
+    return (
+      <SignUp
+        routing="path"
+        path={signUpPath}
+        signInUrl={signInPath}
+        fallbackRedirectUrl={`${authBasePath}/`}
+      />
+    );
+  }
+  return <LoginControl />;
+}
+
+const authBasePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+const signInPath = `${authBasePath}/sign-in`;
+const signUpPath = `${authBasePath}/sign-up`;
+const currentPath = window.location.pathname;
+const isSignInRoute =
+  currentPath === signInPath || currentPath.startsWith(`${signInPath}/`);
+const isSignUpRoute =
+  currentPath === signUpPath || currentPath.startsWith(`${signUpPath}/`);
+if (isSignInRoute || isSignUpRoute) {
+  document.body.classList.add("clerk-auth-route-mode");
+}
+
 createRoot(authRoot).render(
   <ClerkProvider
     publishableKey={clerkPublishableKey}
     proxyUrl={clerkProxyUrl}
   >
-    <LoginControl />
+    <AuthApp />
   </ClerkProvider>,
 );

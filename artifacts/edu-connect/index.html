@@ -138,11 +138,11 @@
           <p class="eyebrow">02 / Add your perspective</p>
           <button class="settings-back-button" id="profile-settings-back" type="button" data-testid="button-back-to-directory">← Back to directory</button>
           <h2 id="join-title" tabindex="-1">Make room for one more question.</h2>
-          <p id="join-description">Meet SJSU students across colleges and fields of study.</p>
+          <p id="join-description">Create an account, verify your email, then add your student profile.</p>
           <p class="settings-message" id="profile-settings-message" role="status" aria-live="polite" hidden></p>
           <div class="privacy" data-testid="text-profile-privacy"><strong>Your email and resume stay private.</strong> The directory shows your name, college, major, and any external links you choose to add.</div>
         </div>
-        <form id="join-form" novalidate>
+        <form id="join-form" hidden novalidate>
           <div class="form-grid">
             <div class="field"><label for="first-name">First name</label><input class="control" id="first-name" name="firstName" required maxlength="100" autocomplete="given-name" placeholder="First name"></div>
             <div class="field"><label for="middle-name">Middle name <span aria-hidden="true">(optional)</span></label><input class="control" id="middle-name" name="middleName" maxlength="100" autocomplete="additional-name" placeholder="Middle name"></div>
@@ -156,7 +156,7 @@
             <div class="field"><label for="external-link-2">External link 2 <span aria-hidden="true">(optional)</span></label><input class="control" id="external-link-2" name="externalLink2" type="url" inputmode="url" placeholder="https://…"></div>
             <div class="field"><label for="external-link-3">External link 3 <span aria-hidden="true">(optional)</span></label><input class="control" id="external-link-3" name="externalLink3" type="url" inputmode="url" placeholder="https://…"></div>
           </div>
-          <div class="form-bottom"><button class="submit-button" id="profile-submit" type="submit" data-testid="button-save-profile">Continue to account setup <span aria-hidden="true">→</span></button><p class="form-status" id="form-status" role="status" aria-live="polite" data-testid="status-profile-form"></p></div>
+          <div class="form-bottom"><button class="submit-button" id="profile-submit" type="submit" data-testid="button-save-profile">Save profile <span aria-hidden="true">→</span></button><p class="form-status" id="form-status" role="status" aria-live="polite" data-testid="status-profile-form"></p></div>
         </form>
       </div>
     </section>

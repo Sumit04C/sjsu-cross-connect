@@ -73,7 +73,7 @@ const joinDescription = document.querySelector('#join-description');
 const settingsMessage = document.querySelector('#profile-settings-message');
 const defaultResumeHint = 'PDF or DOCX, up to 10 MB. Your resume is private.';
 const defaultJoinTitle = 'Make room for one more question.';
-const defaultJoinDescription = 'Meet SJSU students across colleges and fields of study.';
+const defaultJoinDescription = 'Create an account, verify your email, then add your student profile.';
 let editingProfile = false;
 let creatingProfile = false;
 let hasExistingProfile = false;
@@ -426,7 +426,7 @@ function showDirectoryPage() {
   joinTitle.textContent = defaultJoinTitle;
   joinDescription.textContent = defaultJoinDescription;
   form.reset();
-  form.hidden = false;
+  form.hidden = true;
   settingsMessage.hidden = true;
   settingsMessage.textContent = '';
   setProfileFormMode(false);
@@ -533,6 +533,20 @@ window.addEventListener('edu-connect:create-profile', async (event) => {
   }
 });
 
+window.addEventListener('edu-connect:account-authenticated', async (event) => {
+  if (document.body.classList.contains('profile-settings-mode')) return;
+  try {
+    await getMyDirectoryProfile();
+  } catch (error) {
+    if (error?.status !== 404) return;
+    window.dispatchEvent(
+      new CustomEvent('edu-connect:create-profile', {
+        detail: { email: String(event.detail?.email || '').trim() }
+      })
+    );
+  }
+});
+
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   status.textContent = '';
@@ -592,10 +606,10 @@ form.addEventListener('submit', (event) => {
     externalLinks,
     resumeFile: resume
   };
-  window.dispatchEvent(new CustomEvent('edu-connect:begin-signup', {
+  window.dispatchEvent(new CustomEvent('edu-connect:profile-created', {
     detail: profile
   }));
-  status.textContent = 'Continue in the account setup window to verify your email.';
+  status.textContent = 'Saving your profile…';
 });
 
 async function responseError(response, fallback) {
@@ -696,7 +710,7 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
         : 'Your profile has been created.';
     } else {
       form.reset();
-      form.hidden = false;
+      form.hidden = true;
       settingsMessage.hidden = true;
       setProfileFormMode(false);
       status.textContent = profile.resumeFile

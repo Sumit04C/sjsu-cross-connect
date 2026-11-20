@@ -143,6 +143,80 @@
   box-shadow: 0 0 0 3px rgb(57 116 102 / 14%);
 }
 
+.login-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #d6d9ce;
+  border-radius: 3px;
+  background: #fff;
+  color: #183e38;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-google:hover { background: #f3f4ef; }
+.login-google:disabled { cursor: not-allowed; opacity: 0.55; }
+.google-mark { color: #4285f4; font: 700 18px/1 Arial, sans-serif; }
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: #77827a;
+  font-size: 11px;
+}
+
+.login-divider::before,
+.login-divider::after {
+  height: 1px;
+  flex: 1;
+  background: #e1e3dc;
+  content: "";
+}
+
+body.clerk-auth-route-mode .prototype-notice,
+body.clerk-auth-route-mode #main,
+body.clerk-auth-route-mode .join-section,
+body.clerk-auth-route-mode .footer,
+body.clerk-auth-route-mode .skip-link {
+  display: none !important;
+}
+
+body.clerk-auth-route-mode .masthead {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+  padding: 0;
+  border: 0;
+}
+
+body.clerk-auth-route-mode .masthead > .brand,
+body.clerk-auth-route-mode .masthead-actions .top-note {
+  display: none;
+}
+
+body.clerk-auth-route-mode .masthead-actions {
+  display: block;
+}
+
+body.clerk-auth-route-mode #auth-root {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 24px;
+  background: rgb(15 32 29 / 48%);
+}
+
 .login-code {
   font: 600 22px/1.2 monospace;
   letter-spacing: 0.35em;
