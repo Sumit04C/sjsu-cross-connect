@@ -1,6 +1,6 @@
-import OpenAI from "openai";
 import { asc, eq } from "drizzle-orm";
 import { Router, type IRouter } from "express";
+import { openai } from "@workspace/integrations-openai-ai-server";
 import {
   DraftConnectionMessageBody,
   DraftConnectionMessageResponse,
@@ -29,11 +29,6 @@ type PublicStudentProfile = {
   major: string;
   interests: string[];
 };
-
-function createOpenAiClient(): OpenAI | null {
-  const apiKey = process.env.OPENAI_API_KEY;
-  return apiKey ? new OpenAI({ apiKey }) : null;
-}
 
 type AiLimitDecision =
   | { status: "allowed" }
@@ -186,23 +181,6 @@ router.post("/ai/matches", async (req, res): Promise<void> => {
     return;
   }
 
-  const openai = createOpenAiClient();
-  if (!openai) {
-    try {
-      await updateMatchHistory(historyId, {
-        status: "failed",
-        errorCode: "service_not_configured",
-      });
-    } catch (error) {
-      req.log.error(
-        { errorName: error instanceof Error ? error.name : "UnknownError" },
-        "Could not update AI match request history",
-      );
-    }
-    res.status(503).json({ error: "AI service is not configured." });
-    return;
-  }
-
   const limit = await checkRateLimit(req, res);
   if (limit.status === "blocked") {
     try {
@@ -332,23 +310,6 @@ router.post("/ai/connection-messages", async (req, res): Promise<void> => {
       "Could not save an AI message request",
     );
     res.status(503).json({ error: "AI requests are temporarily unavailable." });
-    return;
-  }
-
-  const openai = createOpenAiClient();
-  if (!openai) {
-    try {
-      await updateConnectionMessageHistory(historyId, {
-        status: "failed",
-        errorCode: "service_not_configured",
-      });
-    } catch (error) {
-      req.log.error(
-        { errorName: error instanceof Error ? error.name : "UnknownError" },
-        "Could not update AI message request history",
-      );
-    }
-    res.status(503).json({ error: "AI service is not configured." });
     return;
   }
 
