@@ -14,6 +14,7 @@ import {
   useUser,
 } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
+import { trackEvent } from "./analytics";
 import "./auth.css";
 
 const clerkPublishableKey = publishableKeyFromHost(
@@ -250,6 +251,7 @@ function LoginControl() {
         }
         const finalized = await signUp.finalize();
         if (finalized.error) throw finalized.error;
+        trackEvent("account_action_completed", { action: "sign_up" });
         if (pendingProfile) {
           window.dispatchEvent(
             new CustomEvent("edu-connect:profile-created", {
@@ -278,6 +280,9 @@ function LoginControl() {
         }
         const finalized = await signIn.finalize();
         if (finalized.error) throw finalized.error;
+        trackEvent("account_action_completed", {
+          action: mode === "reset" ? "password_reset" : "sign_in",
+        });
         if (pendingProfile) {
           window.dispatchEvent(
             new CustomEvent("edu-connect:profile-created", {
@@ -318,6 +323,7 @@ function LoginControl() {
       if (signIn.status === "complete") {
         const finalized = await signIn.finalize();
         if (finalized.error) throw finalized.error;
+        trackEvent("account_action_completed", { action: "password_reset" });
         if (pendingProfile) {
           window.dispatchEvent(
             new CustomEvent("edu-connect:profile-created", {

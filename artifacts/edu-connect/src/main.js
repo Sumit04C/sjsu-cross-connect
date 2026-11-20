@@ -1,4 +1,5 @@
 import './style.css';
+import { trackEvent } from './analytics';
 import {
   draftConnectionMessage,
   getMyDirectoryProfile,
@@ -7,6 +8,8 @@ import {
 
 let profiles = [];
 let profilesLoadFailed = false;
+let lastDirectoryResultCount = 0;
+let directorySearchTimer;
 const apiBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`;
 const maxResumeBytes = 10 * 1024 * 1024;
 const matchForm = document.querySelector('#match-form');
@@ -127,6 +130,7 @@ function renderDirectory() {
       (!selectedFilters.major.size || selectedFilters.major.has(person.major)) &&
       (!selectedFilters.interest.size || getInterests(person).some((interest) => selectedFilters.interest.has(interest)));
   });
+  lastDirectoryResultCount = visible.length;
 
   tableBody.innerHTML = visible.map((person) => {
     const name = [person.firstName, person.middleName, person.lastName].filter(Boolean).join(' ');
@@ -167,6 +171,23 @@ function renderDirectory() {
     empty.innerHTML = '<strong>No matches just yet.</strong>Try a broader search or clear a filter to keep exploring.';
   }
   empty.style.display = visible.length ? 'none' : 'block';
+}
+
+function trackDirectorySearch() {
+  const hasTextSearch = Boolean(search.value.trim());
+  const filterCount = Object.values(selectedFilters)
+    .reduce((total, selected) => total + selected.size, 0);
+  if (!hasTextSearch && filterCount === 0) return;
+
+  trackEvent('directory_search', {
+    method: hasTextSearch && filterCount
+      ? 'text_and_filters'
+      : hasTextSearch
+        ? 'text'
+        : 'filters',
+    result_count: lastDirectoryResultCount,
+    filter_count: filterCount
+  });
 }
 
 function renderDraftProfileOptions() {
@@ -263,12 +284,24 @@ matchForm.addEventListener('submit', async (event) => {
     const response = await recommendStudentMatches({ query });
     const matches = Array.isArray(response?.matches) ? response.matches : [];
     if (!matches.length) {
+      trackEvent('student_match_request', {
+        outcome: 'empty',
+        match_count: 0
+      });
       setGuideStatus(matchStatus, 'No suggestions this time. Try describing your interests in a different way.', 'empty');
       return;
     }
+    trackEvent('student_match_request', {
+      outcome: 'success',
+      match_count: matches.length
+    });
     setGuideStatus(matchStatus, `${matches.length} ${matches.length === 1 ? 'student' : 'students'} to consider.`, 'success');
     matchResults.replaceChildren(...matches.map(buildMatchCard));
   } catch (error) {
+    const statusCode = getApiStatus(error);
+    const eventData = { outcome: 'error' };
+    if (typeof statusCode === 'number') eventData.http_status = statusCode;
+    trackEvent('student_match_request', eventData);
     setGuideStatus(matchStatus, apiErrorMessage(error, 'We couldn’t find suggestions right now. Please try again.'), 'error');
   } finally {
     matchSubmit.disabled = false;
@@ -293,13 +326,19 @@ draftForm.addEventListener('submit', async (event) => {
   try {
     const response = await draftConnectionMessage(request);
     if (typeof response?.message !== 'string' || !response.message.trim()) {
+      trackEvent('connection_message_draft', { outcome: 'empty' });
       setGuideStatus(draftStatus, 'No draft came back. Please try again.', 'empty');
       return;
     }
+    trackEvent('connection_message_draft', { outcome: 'success' });
     setGuideStatus(draftStatus, 'A first draft, ready for your own voice.', 'success');
     draftResult.textContent = response.message;
     draftResult.hidden = false;
   } catch (error) {
+    const statusCode = getApiStatus(error);
+    const eventData = { outcome: 'error' };
+    if (typeof statusCode === 'number') eventData.http_status = statusCode;
+    trackEvent('connection_message_draft', eventData);
     setGuideStatus(draftStatus, apiErrorMessage(error, 'We couldn’t draft a message right now. Please try again.'), 'error');
   } finally {
     draftSubmit.disabled = false;
@@ -322,6 +361,7 @@ Object.entries(filterControls).forEach(([filterName, filter]) => {
     else selected.delete(checkbox.value);
     updateFilterSummary(filterName);
     renderDirectory();
+    trackDirectorySearch();
   });
   filter.dropdown.addEventListener('toggle', () => {
     if (!filter.dropdown.open) return;
@@ -331,7 +371,11 @@ Object.entries(filterControls).forEach(([filterName, filter]) => {
   });
 });
 
-search.addEventListener('input', renderDirectory);
+search.addEventListener('input', () => {
+  renderDirectory();
+  window.clearTimeout(directorySearchTimer);
+  directorySearchTimer = window.setTimeout(trackDirectorySearch, 500);
+});
 
 function clearDirectoryFilters() {
   search.value = '';
@@ -344,7 +388,10 @@ function clearDirectoryFilters() {
 }
 
 document.querySelector('#clear-filters').addEventListener('click', () => {
+  const hadActiveFilters = Boolean(search.value.trim()) ||
+    Object.values(selectedFilters).some((selected) => selected.size > 0);
   clearDirectoryFilters();
+  if (hadActiveFilters) trackEvent('directory_filters_cleared');
   search.focus();
 });
 
@@ -624,6 +671,9 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
   const profileAlreadyExisted = hasExistingProfile;
   try {
     const savedProfile = await saveProfile(profile);
+    trackEvent('profile_saved', {
+      action: profileAlreadyExisted ? 'update' : 'create'
+    });
     const existingIndex = profiles.findIndex((item) => item.id === savedProfile.id);
     if (existingIndex >= 0) profiles[existingIndex] = savedProfile;
     else profiles.unshift(savedProfile);
