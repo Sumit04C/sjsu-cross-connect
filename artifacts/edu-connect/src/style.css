@@ -121,6 +121,28 @@ h1 em { color: var(--forest); font-weight: 400; }
 .section-label { font: 10px var(--mono); letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
 .directory { padding: 4px 0 84px; }
 .directory-head { display: flex; justify-content: space-between; gap: 30px; align-items: end; margin: 7px 0 25px; }
+.directory-actions { display: flex; align-items: center; gap: 16px; }
+.join-directory-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--forest);
+  border-radius: 2px;
+  background: var(--forest);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.join-directory-button:hover { background: var(--forest-dark); }
+.profile-save-notice {
+  margin: -9px 0 18px;
+  padding: 11px 14px;
+  border-left: 2px solid var(--forest);
+  background: #edf2e9;
+  color: var(--forest-dark);
+  font-size: 13px;
+  line-height: 1.5;
+}
 h2 { font: 500 clamp(32px, 4vw, 48px)/1 var(--serif); letter-spacing: -.045em; margin: 0; }
 .subheading { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
 .count { font: 10px var(--mono); text-transform: uppercase; color: var(--forest); letter-spacing: .08em; white-space: nowrap; }

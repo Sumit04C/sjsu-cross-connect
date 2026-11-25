@@ -93,8 +93,12 @@
         <div class="section-rule"><span class="section-label"></span><span class="section-label"></span></div>
         <div class="directory-head">
           <div><h2 id="directory-title">Student Search and Filtering</h2><p class="subheading">Discover students by college and major.</p></div>
-          <span id="result-count" class="count" aria-live="polite"></span>
+          <div class="directory-actions">
+            <button class="join-directory-button" id="join-directory-trigger" type="button">Join the directory</button>
+            <span id="result-count" class="count" aria-live="polite"></span>
+          </div>
         </div>
+        <p id="profile-save-notice" class="profile-save-notice" role="status" aria-live="polite" hidden></p>
         <div class="filters" role="search" aria-label="Filter directory">
           <div class="field-control"><label for="search">Search the circle</label><input class="control" id="search" type="search" placeholder="Name, college, major, or interest" autocomplete="off"></div>
           <div class="field-control filter-field">

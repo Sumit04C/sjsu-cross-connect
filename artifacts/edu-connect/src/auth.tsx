@@ -138,10 +138,13 @@ function LoginControl() {
     setBusy(true);
     try {
       const normalizedEmail = email.trim();
+      if (
+        (mode === "signup" || mode === "signin") &&
+        !/^[a-z0-9._%+-]+@sjsu\.edu$/i.test(normalizedEmail)
+      ) {
+        throw new Error("Use your SJSU email address.");
+      }
       if (mode === "signup") {
-        if (!/^[a-z0-9._%+-]+@sjsu\.edu$/i.test(normalizedEmail)) {
-          throw new Error("Use your SJSU email address to create an account.");
-        }
         const created = await signUp.password({
           emailAddress: normalizedEmail,
           password,
@@ -578,7 +581,7 @@ function LoginControl() {
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="you@university.edu"
+                  placeholder="firstname.lastname@sjsu.edu"
                 />
                 <label className="login-label" htmlFor="login-password">
                   Password

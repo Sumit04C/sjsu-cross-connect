@@ -65,6 +65,7 @@ const count = document.querySelector('#result-count');
 const empty = document.querySelector('#empty-state');
 const form = document.querySelector('#join-form');
 const status = document.querySelector('#form-status');
+const profileSaveNotice = document.querySelector('#profile-save-notice');
 const emailInput = document.querySelector('#email');
 const submitButton = document.querySelector('#profile-submit');
 const resumeHint = document.querySelector('#resume-hint');
@@ -431,9 +432,15 @@ function showDirectoryPage() {
   settingsMessage.textContent = '';
   setProfileFormMode(false);
   status.textContent = '';
+  profileSaveNotice.hidden = true;
+  profileSaveNotice.textContent = '';
   hasExistingProfile = false;
   window.scrollTo(0, 0);
 }
+
+document.querySelector('#join-directory-trigger').addEventListener('click', () => {
+  window.dispatchEvent(new CustomEvent('edu-connect:request-signup'));
+});
 
 document.querySelector('#profile-settings-back').addEventListener('click', showDirectoryPage);
 
@@ -694,10 +701,9 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
     clearDirectoryFilters();
     profilesLoadFailed = false;
     render();
-    if (wasEditing || wasCreating) {
+    if (wasEditing) {
       hasExistingProfile = true;
       form.hidden = false;
-      if (wasCreating) showProfileSettingsPage();
       form.elements.resume.value = '';
       if (profile.resumeFile) {
         resumeHint.textContent = `Currently attached: ${profile.resumeFile.name}. Choose a PDF or DOCX to replace it, or leave empty to keep it.`;
@@ -708,6 +714,15 @@ window.addEventListener('edu-connect:profile-created', async (event) => {
       status.textContent = profileAlreadyExisted
         ? 'Your profile has been updated.'
         : 'Your profile has been created.';
+    } else if (wasCreating) {
+      showDirectoryPage();
+      profileSaveNotice.textContent = profile.resumeFile
+        ? 'Your profile is now in the directory. Your resume remains private.'
+        : 'Your profile is now in the directory.';
+      profileSaveNotice.hidden = false;
+      profileSaveNotice.setAttribute('tabindex', '-1');
+      document.querySelector('#directory-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      profileSaveNotice.focus({ preventScroll: true });
     } else {
       form.reset();
       form.hidden = true;
