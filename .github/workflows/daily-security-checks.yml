@@ -1,0 +1,20 @@
+name: Daily Security Checks
+
+on:
+  schedule:
+    # Runs once per day at 16:00 UTC (8:00 AM PST / 9:00 AM PDT)
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run daily secret and key checks
+        run: bash ./scripts/run-daily-security-checks.sh

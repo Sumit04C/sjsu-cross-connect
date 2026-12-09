@@ -46,6 +46,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null || (cd "$SCRIPT_DIR/.." && pwd))"
 CHECK_SCRIPT="$SCRIPT_DIR/check-git-secrets.sh"
 
 if [[ ! -x "$CHECK_SCRIPT" ]]; then
@@ -53,7 +54,7 @@ if [[ ! -x "$CHECK_SCRIPT" ]]; then
   exit 2
 fi
 
-cd "$SCRIPT_DIR"
+cd "$REPO_ROOT"
 
 check_env_files() {
   local env_file

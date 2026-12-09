@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "hello": "tsx ./src/hello.ts",
+    "check-secrets": "bash ./check-git-secrets.sh",
+    "key-watch": "bash ./key-watch.sh",
+    "daily-security-checks": "bash ./run-daily-security-checks.sh",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
